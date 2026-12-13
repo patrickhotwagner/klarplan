@@ -17,3 +17,6 @@
 .task-item .item-actions button{font-size:10px;padding:5px 7px}
 .done-task-item{align-items:center}
 @media(max-width:650px){.task-panel#task-panel-open #task-list{grid-template-columns:1fr}.task-item .item-actions{flex-direction:row}}
+
+/* 14-Tage-Statistik mit dynamischer Ziellinie */
+.chart-area{width:100%;overflow-x:auto;padding-bottom:4px}.chart-plot{position:relative;display:grid;grid-template-columns:repeat(14,minmax(34px,1fr));gap:6px;align-items:end;min-height:190px;padding:10px 2px 0;min-width:560px}.chart-plot .chart-day{position:relative;z-index:1}.chart-plot .chart-bar-wrap{height:120px;background:#252c36}.chart-plot .chart-bar.reached{background:#55a978}.chart-plot .chart-bar.missed{background:#b87555}.target-line{position:absolute;z-index:2;left:2px;right:2px;top:10px;width:calc(100% - 4px);height:120px;overflow:visible;pointer-events:none}.target-line polyline{fill:none;stroke:#e2c477;stroke-width:1.2;stroke-dasharray:2 1;vector-effect:non-scaling-stroke}.chart-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:11px}.chart-legend span{display:flex;align-items:center;gap:6px}.legend-bar{width:10px;height:10px;background:#55a978;border-radius:2px}.legend-line{width:18px;border-top:2px dashed #e2c477}
