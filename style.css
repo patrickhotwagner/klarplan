@@ -20,3 +20,25 @@
 
 /* Tageskennzahlen oberhalb der offenen Aufgaben anzeigen */
 #task-panel-open > .stats{margin:0 0 14px}
+
+
+/* Brauerei: Rezeptverwaltung mit Seitenleiste */
+.brewery-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+.brewery-sidebar{display:grid;gap:8px;position:sticky;top:16px}
+.brew-nav{display:flex;align-items:center;gap:11px;text-align:left;background:#202630;color:var(--muted);border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+.brew-nav span{font-size:13px}.brew-nav.active{background:rgba(198,168,117,.13);color:var(--text);border-color:var(--accent)}
+.brewery-content{min-width:0}.brew-panel[hidden]{display:none}.brew-panel h2{margin-bottom:18px}
+.recipe-form{display:grid;gap:14px}.recipe-section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;min-width:0}
+.recipe-section h3{margin:0 0 13px}.recipe-section h4{font-size:13px;color:var(--accent);margin:16px 0 8px}
+.recipe-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.recipe-two>label:first-child:nth-last-child(3){grid-column:span 2}
+.recipe-rows{display:grid;gap:7px}.recipe-row{display:grid;grid-template-columns:22px repeat(2,minmax(0,1fr));gap:9px;align-items:end}
+.recipe-row:has([data-ferment]){grid-template-columns:22px repeat(3,minmax(0,1fr))}
+.row-index{color:var(--muted);font-size:12px;padding:10px 0;text-align:center}
+.recipe-subsection{display:grid;gap:9px;align-content:start}.recipe-subsection h4{margin:0}
+.tasting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tasting-grid label:last-child{grid-column:1/-1}
+.tasting-grid textarea{min-height:68px}.recipe-submit{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.beer-item{align-items:flex-start}.beer-actions{display:flex;gap:6px;flex-direction:column}.beer-actions button{font-size:11px}
+.recipe-details{margin-top:9px;font-size:12px;color:var(--muted)}.recipe-details summary{cursor:pointer;color:var(--accent);font-weight:650}
+.recipe-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.recipe-detail-grid p{margin:4px 0;white-space:normal}
+.review-panel{margin:18px 0 0;padding:16px}.review-panel h3{margin-top:0}.review-panel .wide{grid-column:1/-1}
+@media(max-width:650px){.brewery-layout{grid-template-columns:1fr;gap:14px}.brewery-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));position:static}.brew-nav{padding:10px;justify-content:flex-start}.recipe-two,.tasting-grid{grid-template-columns:1fr}.recipe-two>label:first-child:nth-last-child(3){grid-column:auto}.recipe-row,.recipe-row:has([data-ferment]){grid-template-columns:18px minmax(0,1fr)}.recipe-row label{grid-column:2}.row-index{grid-row:1/3;align-self:center}.tasting-grid label:last-child{grid-column:auto}.beer-item{flex-direction:column}.beer-actions{flex-direction:row;flex-wrap:wrap}.recipe-detail-grid{grid-template-columns:1fr}}
