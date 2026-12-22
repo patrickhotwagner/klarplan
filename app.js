@@ -1,6 +1,6 @@
 (()=>{
 const c=window.KLARPLAN_CONFIG||{},ok=c.supabaseUrl&&c.supabaseAnonKey,$=id=>document.getElementById(id);
-let db,user,tasks=[],beers=[],reviews=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=today(),editingId=null;
+let db,user,tasks=[],beers=[],reviews=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=null,editingId=null;
 const msg=(id,s)=>$(id).textContent=s||"",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),empty=s=>`<div class="empty">${s}</div>`;
 const today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const req=async p=>{let{data,error}=await p;if(error)throw error;return data};
