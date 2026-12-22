@@ -42,3 +42,7 @@
 .recipe-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.recipe-detail-grid p{margin:4px 0;white-space:normal}
 .review-panel{margin:18px 0 0;padding:16px}.review-panel h3{margin-top:0}.review-panel .wide{grid-column:1/-1}
 @media(max-width:650px){.brewery-layout{grid-template-columns:1fr;gap:14px}.brewery-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));position:static}.brew-nav{padding:10px;justify-content:flex-start}.recipe-two,.tasting-grid{grid-template-columns:1fr}.recipe-two>label:first-child:nth-last-child(3){grid-column:auto}.recipe-row,.recipe-row:has([data-ferment]){grid-template-columns:18px minmax(0,1fr)}.recipe-row label{grid-column:2}.row-index{grid-row:1/3;align-self:center}.tasting-grid label:last-child{grid-column:auto}.beer-item{flex-direction:column}.beer-actions{flex-direction:row;flex-wrap:wrap}.recipe-detail-grid{grid-template-columns:1fr}}
+
+.yeast-row{max-width:620px;margin-bottom:8px}.beer-actions button:disabled{opacity:.65;cursor:wait}
+
+.recipe-two select{width:100%}.beer-actions{min-width:120px}.beer-actions button:disabled{opacity:.65;cursor:wait}
