@@ -8,7 +8,7 @@ const add=(t,r)=>req(db.from(t).insert({...r,user_id:user.id}).select().single()
 async function load(){[tasks,beers,reviews,ideas,daily]=await Promise.all([req(db.from("kp_tasks").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_beers").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_reviews").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_ideas").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_daily").select("*").order("entry_date",{ascending:false}).limit(500))]);try{alcoholEntries=await req(db.from("kp_alcohol_entries").select("*").order("entry_date",{ascending:false}).order("created_at",{ascending:false}).limit(2000));alcoholReady=true}catch(e){alcoholEntries=[];alcoholReady=false}render()}
 const isImportant=x=>String(x.priority||"").toLowerCase()==="wichtig"||String(x.priority||"").toLowerCase()==="p1";
 const dailyTarget=d=>{const w=new Date(d+"T12:00:00").getDay();return w===0||w===6?5:3};
-const taskCard=x=>`<article class="item task-item ${isImportant(x)?"important":""}"><input class="check" type="checkbox" data-check="${x.id}" ${x.completed?"checked":""} aria-label="Aufgabe abschliessen"><div class="item-main"><div class="item-title">${esc(x.title)}</div><div class="meta">${Number(x.minutes||0)} min · ${isImportant(x)?'<span class="priority-tag">Wichtig</span>':'Unwichtig'} · ${x.due_date?`Enddatum: ${esc(x.due_date)}`:"Kein Enddatum"}</div>${editingId===x.id?editForm(x):""}</div>${editingId===x.id?"":`<div class="item-actions"><button class="secondary" data-edit-task="${x.id}">Bearbeiten</button><button class="secondary" data-del-task="${x.id}">Löschen</button></div>`}</article>`;
+const taskCard=x=>`<article class="item task-item ${isImportant(x)?"important":""}"><input class="check" type="checkbox" data-check="${x.id}" ${x.completed?"checked":""} aria-label="Aufgabe abschliessen"><div class="item-main"><div class="item-title">${esc(x.title)}</div><div class="meta">${Number(x.minutes||0)} min · ${isImportant(x)?'<span class="priority-tag">Wichtig</span>':'Unwichtig'} · ${x.due_date?`Enddatum: ${esc(x.due_date)}`:"Kein Enddatum"}</div>${editingId===x.id?editForm(x):""}</div>${editingId===x.id?"":`<div class="item-actions"><button type="button" class="secondary" data-edit-task="${x.id}">Bearbeiten</button><button type="button" class="secondary" data-del-task="${x.id}">Löschen</button></div>`}</article>`;
 function editForm(x){return `<form class="edit-task-form" data-edit-form="${x.id}"><label>Aufgabe<input name="title" required value="${esc(x.title)}"></label><div class="edit-fields"><label>Wichtigkeit<select name="priority"><option value="Wichtig" ${isImportant(x)?"selected":""}>Wichtig</option><option value="Unwichtig" ${!isImportant(x)?"selected":""}>Unwichtig</option></select></label><label>Zeitaufwand (Minuten)<input name="minutes" type="number" min="1" required value="${Number(x.minutes||1)}"></label><label>Endtermin<input name="due_date" type="date" value="${esc(x.due_date||"")}"></label></div><div class="item-actions"><button type="submit">Speichern</button><button type="button" class="secondary" data-cancel-edit>Abbrechen</button></div></form>`}
 
 function buildBrewery(){
@@ -215,8 +215,7 @@ function render(){
  document.querySelectorAll("[data-check]").forEach(e=>e.onchange=async()=>{try{await req(db.from("kp_tasks").update({completed:e.checked,updated_at:new Date().toISOString()}).eq("id",e.dataset.check));await load()}catch(x){msg("app-message",x.message)}});
  document.querySelectorAll("[data-del-task]").forEach(e=>e.onclick=async()=>{if(!confirm("Diese Aufgabe endgültig löschen?"))return;try{await req(db.from("kp_tasks").delete().eq("id",e.dataset.delTask));await load()}catch(x){msg("app-message",x.message)}});
  document.querySelectorAll("[data-del-done-task]").forEach(e=>e.onclick=async()=>{if(!confirm("Diese abgeschlossene Aufgabe endgültig löschen? Sie wird danach auch aus der Analyse entfernt."))return;try{await req(db.from("kp_tasks").delete().eq("id",e.dataset.delDoneTask));await load()}catch(x){msg("app-message",x.message)}});
- document.querySelectorAll("[data-edit-task]").forEach(e=>e.onclick=()=>{editingId=e.dataset.editTask;render()});document.querySelectorAll("[data-cancel-edit]").forEach(e=>e.onclick=()=>{editingId=null;render()});
- document.querySelectorAll("[data-edit-form]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();let fd=new FormData(f),id=f.dataset.editForm;try{await req(db.from("kp_tasks").update({title:fd.get("title"),priority:fd.get("priority"),minutes:Number(fd.get("minutes")),due_date:fd.get("due_date")||null}).eq("id",id));editingId=null;await load()}catch(x){msg("app-message",x.message)}});
+
  const normalized=beers.map(b=>({...b,status:({"Sud geplant":"Geplant","Bier gebraut":"Gebraut","In Gärung":"In Reifung","Abgefüllt":"Gebraut","Fertig":"Gebraut"}[b.status]||b.status||"Geplant")}));
  $("beer-list-planned").innerHTML=normalized.filter(b=>b.status==="Geplant"||!["In Reifung","Gebraut"].includes(b.status)).map(beerCard).join("")||empty("Noch keine geplanten Sude.");
  $("beer-list-aging").innerHTML=normalized.filter(b=>b.status==="In Reifung").map(beerCard).join("")||empty("Aktuell keine Biere in Reifung.");
@@ -255,6 +254,25 @@ async function enter(){$("login").hidden=true;$ ("workspace").hidden=false;$ ("d
 function init(){if(!ok){msg("auth-message","Bitte Supabase URL und öffentlichen Key in config.js eintragen.");return}if(!window.supabase){msg("auth-message","Supabase konnte nicht geladen werden.");return}db=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);db.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;enter()}});db.auth.onAuthStateChange((_e,s)=>{if(s){user=s.user;enter()}else{$("workspace").hidden=true;$("login").hidden=false}})}
  buildBrewery();
  buildAlcoholUI();
+ // Delegierte Ereignisse: bleiben auch dann aktiv, wenn die Aufgabenliste neu aufgebaut wird.
+ const taskList=$("task-list");
+ taskList.addEventListener("click",e=>{
+  const edit=e.target.closest("[data-edit-task]");
+  if(edit){editingId=edit.dataset.editTask;render();const title=taskList.querySelector(`[data-edit-form="${CSS.escape(edit.dataset.editTask)}"] input[name="title"]`);if(title){title.focus();title.select()}return}
+  if(e.target.closest("[data-cancel-edit]")){editingId=null;render()}
+ });
+ taskList.addEventListener("submit",async e=>{
+  const form=e.target.closest("[data-edit-form]");if(!form)return;
+  e.preventDefault();
+  const fd=new FormData(form),id=form.dataset.editForm;
+  const title=String(fd.get("title")||"").trim(),minutes=Number(fd.get("minutes"));
+  if(!title||!Number.isFinite(minutes)||minutes<1){msg("app-message","Bitte Aufgabenname und Zeitaufwand korrekt ausfüllen.");return}
+  const save=form.querySelector('button[type="submit"]');if(save){save.disabled=true;save.textContent="Speichert …"}
+  try{
+   await req(db.from("kp_tasks").update({title,priority:fd.get("priority"),minutes,due_date:fd.get("due_date")||null}).eq("id",id).select("id").single());
+   editingId=null;msg("app-message","Aufgabe aktualisiert.");await load();
+  }catch(x){if(save){save.disabled=false;save.textContent="Speichern"}msg("app-message","Aufgabe konnte nicht gespeichert werden: "+(x.message||x))}
+ });
  $("auth-form").onsubmit=async e=>{e.preventDefault();if(!ok)return init();let{data,error}=await db.auth.signInWithPassword({email:$ ("email").value,password:$ ("password").value});if(error)msg("auth-message",error.message);else{user=data.user;enter()}};
  $("signup").onclick=async()=>{if(!ok)return init();let{error}=await db.auth.signUp({email:$ ("email").value,password:$ ("password").value});msg("auth-message",error?.message||"Konto erstellt. Falls nötig, E-Mail bestätigen und danach anmelden.")};$("logout").onclick=()=>db.auth.signOut();
  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.hidden=x.id!=="view-"+b.dataset.view)});
