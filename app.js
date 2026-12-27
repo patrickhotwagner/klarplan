@@ -68,6 +68,17 @@ function buildBrewery(){
   return `<h4>${title}</h4><div class="recipe-rows">${Array.from({length:count},(_,i)=>`<div class="recipe-row ingredient-row"><span class="row-index">${i+1}</span><label>${nameLabel}<input data-ingredient="${kind}" data-field="name" placeholder="${nameLabel}"></label><label>${amountLabel}<input data-ingredient="${kind}" data-field="amount" type="number" min="0" step="${step}" placeholder="${amountLabel}"></label></div>`).join("")}</div>`;
  }
  document.querySelectorAll("[data-brew-view]").forEach(b=>b.onclick=()=>{
+  if(b.dataset.brewView==="create"){
+   const form=$("beer-form");
+   if(form.dataset.openingEdit){delete form.dataset.openingEdit;}
+   else{
+    form.reset();
+    delete form.dataset.editBeerId;
+    delete form.dataset.hiddenWeitere;
+    form.querySelector('[type="submit"]').textContent="Rezept speichern";
+    msg("brew-message","");
+   }
+  }
   document.querySelectorAll("[data-brew-view]").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll(".brew-panel").forEach(x=>x.hidden=x.id!=="brew-panel-"+b.dataset.brewView);
  });
@@ -246,7 +257,7 @@ function render(){
   (recipe.fermentation||[]).forEach((v,i)=>{const n=form.querySelectorAll("[data-ferment='name']")[i],t=form.querySelectorAll("[data-ferment='time']")[i],p=form.querySelectorAll("[data-ferment='temp']")[i];if(n)n.value=v.name||"";if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
   (recipe.tasting||[]).forEach((v,i)=>{const el=form.querySelector(`[data-tasting="${i}"]`);if(el)el.value=v.note||""});
   form.dataset.editBeerId=b.id;form.querySelector('[type="submit"]').textContent="Änderungen speichern";
-  msg("brew-message","Du bearbeitest jetzt dieses Rezept.");document.querySelector('[data-brew-view="create"]').click();form.scrollIntoView({behavior:"smooth",block:"start"});
+  msg("brew-message","Du bearbeitest jetzt dieses Rezept.");form.dataset.openingEdit="1";document.querySelector('[data-brew-view="create"]').click();form.scrollIntoView({behavior:"smooth",block:"start"});
  });
 
  document.querySelectorAll("[data-export-beer]").forEach(e=>e.onclick=()=>{const b=beers.find(x=>String(x.id)===String(e.dataset.exportBeer));if(b)exportBeerPDF(b)});
