@@ -15,6 +15,12 @@ function buildBrewery(){
  const root=$("view-brewery");
  if(!root || root.dataset.rebuilt==="1") return;
  root.dataset.rebuilt="1";
+ if(!document.getElementById("klarplan-boil-row-style")){
+  const style=document.createElement("style");
+  style.id="klarplan-boil-row-style";
+  style.textContent=".recipe-row.boil-row{display:grid;grid-template-columns:42px repeat(3,minmax(0,1fr));align-items:end;gap:12px}.recipe-row.boil-row>label{min-width:0}.recipe-row.boil-row input{width:100%;box-sizing:border-box}@media(max-width:700px){.recipe-row.boil-row{grid-template-columns:26px repeat(3,minmax(0,1fr));gap:6px}.recipe-row.boil-row>label{font-size:.82em}}";
+  document.head.appendChild(style);
+ }
  root.innerHTML=`<div class="brewery-layout">
   <aside class="brewery-sidebar">
    <button type="button" class="brew-nav active" data-brew-view="create">＋ <span>Rezept erstellen</span></button>
@@ -36,7 +42,7 @@ function buildBrewery(){
      <section class="recipe-section"><h3>Im Sudhaus</h3>
       <label>Einmaischtemperatur (°C)<input name="mashInTemp" type="number" step="0.1" placeholder="z. B. 52"></label>
       <h4>Rasten</h4><div class="recipe-rows">${Array.from({length:5},(_,i)=>`<div class="recipe-row"><span class="row-index">${i+1}</span><label>Rastdauer (Min.)<input data-rest="time" type="number" min="0" placeholder="Minuten"></label><label>Temperatur (°C)<input data-rest="temp" type="number" step="0.1" placeholder="°C"></label></div>`).join("")}</div>
-      <h4>Hopfenkochen</h4><div class="recipe-rows">${Array.from({length:5},(_,i)=>`<div class="recipe-row"><span class="row-index">${i+1}</span><label>Hopfensorte<input data-boil="name" placeholder="Hopfen"></label><label>Menge (g)<input data-boil="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Kochzeit (Min.)<input data-boil="time" type="number" min="0" placeholder="Minuten"></label></div>`).join("")}</div>
+      <h4>Hopfenkochen</h4><div class="recipe-rows">${Array.from({length:5},(_,i)=>`<div class="recipe-row boil-row"><span class="row-index">${i+1}</span><label>Hopfensorte<input data-boil="name" placeholder="Hopfen"></label><label>Menge (g)<input data-boil="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Kochzeit (Min.)<input data-boil="time" type="number" min="0" placeholder="Minuten"></label></div>`).join("")}</div>
       <label>Anstellwürze (°Plato)<input name="wortPlato" type="number" step="0.1" placeholder="°Plato"></label>
      </section>
      <section class="recipe-section"><h3>Gärführung</h3><div class="recipe-rows">${Array.from({length:5},(_,i)=>`<div class="recipe-row"><span class="row-index">${i+1}</span><label>Gärschritt / Beschreibung<input data-ferment="name" placeholder="z. B. Hauptgärung"></label><label>Dauer<input data-ferment="time" placeholder="z. B. 7 Tage"></label><label>Temperatur (°C)<input data-ferment="temp" type="number" step="0.1" placeholder="°C"></label></div>`).join("")}</div></section>
