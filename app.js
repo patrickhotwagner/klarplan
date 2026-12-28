@@ -55,6 +55,9 @@ function buildBrewery(){
       <div class="recipe-subsection"><h4>Flaschengärung</h4><label>Dauer<input name="bottleDuration" placeholder="z. B. 2 Wochen"></label><label>Temperatur (°C)<input name="bottleTemp" type="number" step="0.1" placeholder="°C"></label></div>
       <div class="recipe-subsection"><h4>Reifung</h4><label>Dauer<input name="agingDuration" placeholder="z. B. 3 Monate"></label><label>Temperatur (°C)<input name="agingTemp" type="number" step="0.1" placeholder="°C"></label></div>
      </div></section>
+     <div class="recipe-submit"><button type="submit">Rezept speichern</button><span class="message" id="brew-message"></span></div>
+    </form>
+   </section>
    <section class="brew-panel" id="brew-panel-planned" hidden><div class="eyebrow">BRAUEREI</div><h2>Sud geplant</h2><div id="beer-list-planned" class="stack"></div></section>
    <section class="brew-panel" id="brew-panel-aging" hidden><div class="eyebrow">BRAUEREI</div><h2>In Reifung</h2><div id="beer-list-aging" class="stack"></div></section>
    <section class="brew-panel" id="brew-panel-brewed" hidden><div class="eyebrow">BRAUEREI</div><h2>Bier gebraut</h2><div id="beer-list-brewed" class="stack"></div>
