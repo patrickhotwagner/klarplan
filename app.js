@@ -1,11 +1,11 @@
 (()=>{
 const c=window.KLARPLAN_CONFIG||{},ok=c.supabaseUrl&&c.supabaseAnonKey,$=id=>document.getElementById(id);
-let db,user,tasks=[],beers=[],reviews=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=null,editingId=null;
+let db,user,tasks=[],beers=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=null,editingId=null;
 const msg=(id,s)=>$(id).textContent=s||"",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),empty=s=>`<div class="empty">${s}</div>`;
 const today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const req=async p=>{let{data,error}=await p;if(error)throw error;return data};
 const add=(t,r)=>req(db.from(t).insert({...r,user_id:user.id}).select().single());
-async function load(){[tasks,beers,reviews,ideas,daily]=await Promise.all([req(db.from("kp_tasks").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_beers").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_reviews").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_ideas").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_daily").select("*").order("entry_date",{ascending:false}).limit(500))]);try{alcoholEntries=await req(db.from("kp_alcohol_entries").select("*").order("entry_date",{ascending:false}).order("created_at",{ascending:false}).limit(2000));alcoholReady=true}catch(e){alcoholEntries=[];alcoholReady=false}render()}
+async function load(){[tasks,beers,ideas,daily]=await Promise.all([req(db.from("kp_tasks").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_beers").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_ideas").select("*").order("created_at",{ascending:false}).limit(500)),req(db.from("kp_daily").select("*").order("entry_date",{ascending:false}).limit(500))]);try{alcoholEntries=await req(db.from("kp_alcohol_entries").select("*").order("entry_date",{ascending:false}).order("created_at",{ascending:false}).limit(2000));alcoholReady=true}catch(e){alcoholEntries=[];alcoholReady=false}render()}
 const isImportant=x=>String(x.priority||"").toLowerCase()==="wichtig"||String(x.priority||"").toLowerCase()==="p1";
 const dailyTarget=d=>{const w=new Date(d+"T12:00:00").getDay();return w===0||w===6?5:3};
 const taskCard=x=>`<article class="item task-item ${isImportant(x)?"important":""}"><input class="check" type="checkbox" data-check="${x.id}" ${x.completed?"checked":""} aria-label="Aufgabe abschliessen"><div class="item-main"><div class="item-title">${esc(x.title)}</div><div class="meta">${Number(x.minutes||0)} min · ${isImportant(x)?'<span class="priority-tag">Wichtig</span>':'Unwichtig'} · ${x.due_date?`Enddatum: ${esc(x.due_date)}`:"Kein Enddatum"}</div>${editingId===x.id?editForm(x):""}</div>${editingId===x.id?"":`<div class="item-actions"><button type="button" class="secondary" data-edit-task="${x.id}">Bearbeiten</button><button type="button" class="secondary" data-del-task="${x.id}">Löschen</button></div>`}</article>`;
@@ -55,16 +55,12 @@ function buildBrewery(){
       <div class="recipe-subsection"><h4>Flaschengärung</h4><label>Dauer<input name="bottleDuration" placeholder="z. B. 2 Wochen"></label><label>Temperatur (°C)<input name="bottleTemp" type="number" step="0.1" placeholder="°C"></label></div>
       <div class="recipe-subsection"><h4>Reifung</h4><label>Dauer<input name="agingDuration" placeholder="z. B. 3 Monate"></label><label>Temperatur (°C)<input name="agingTemp" type="number" step="0.1" placeholder="°C"></label></div>
      </div></section>
-     <section class="recipe-section"><h3>Degustation</h3><div class="tasting-grid">
-      ${["Aussehen","Schaum","Geruch","Geschmack","Mundgefühl"].map((x,i)=>`<label>${x}<textarea data-tasting="${i}" rows="2" placeholder="Deine Eindrücke zu ${x.toLowerCase()} ..."></textarea></label>`).join("")}
-     </div></section>
      <div class="recipe-submit"><button type="submit">Rezept speichern</button><span class="message" id="brew-message"></span></div>
     </form>
    </section>
    <section class="brew-panel" id="brew-panel-planned" hidden><div class="eyebrow">BRAUEREI</div><h2>Sud geplant</h2><div id="beer-list-planned" class="stack"></div></section>
    <section class="brew-panel" id="brew-panel-aging" hidden><div class="eyebrow">BRAUEREI</div><h2>In Reifung</h2><div id="beer-list-aging" class="stack"></div></section>
    <section class="brew-panel" id="brew-panel-brewed" hidden><div class="eyebrow">BRAUEREI</div><h2>Bier gebraut</h2><div id="beer-list-brewed" class="stack"></div>
-    <div class="panel review-panel"><h3>Degustation bewerten</h3><form id="review-form" class="recipe-two"><label>Bier<select id="review-beer" required></select></label><label>Bewertung (1–10)<input id="review-score" type="number" min="1" max="10" required></label><label class="wide">Notizen<textarea id="review-notes"></textarea></label><div><button type="submit">Bewertung speichern</button></div></form><h3>Verkostungen</h3><div id="review-list" class="stack"></div></div>
    </section>
   </div>
  </div>`;
@@ -129,8 +125,7 @@ function buildBrewery(){
    wortPlato:val("wortPlato"),finishedVolume:val("finishedVolume"),
    fermentation:[...f.querySelectorAll("[data-ferment='name']")].map((el,i)=>({name:el.value,time:f.querySelectorAll("[data-ferment='time']")[i].value,temp:f.querySelectorAll("[data-ferment='temp']")[i].value})).filter(x=>x.name||x.time||x.temp),
    bottlingPlato:val("bottlingPlato"),bottleSugar:val("bottleSugar"),
-   bottleConditioning:{duration:val("bottleDuration"),temp:val("bottleTemp")},aging:{duration:val("agingDuration"),temp:val("agingTemp")},
-   tasting:["Aussehen","Schaum","Geruch","Geschmack","Mundgefühl"].map((label,i)=>({label,note:f.querySelector(`[data-tasting="${i}"]`).value.trim()}))
+   bottleConditioning:{duration:val("bottleDuration"),temp:val("bottleTemp")},aging:{duration:val("agingDuration"),temp:val("agingTemp")}
   };
   try{
    const payload={name:val("beerName"),style:val("beerStyle"),status:val("beerStatus")||"Geplant",alcohol:val("alcohol")||null,notes:JSON.stringify(recipe)};
@@ -151,7 +146,7 @@ function beerCard(b){
   <div class="recipe-detail-grid"><div><b>Zutaten</b><p>${Object.entries(recipe.ingredients||{}).map(([k,arr])=>`${esc(k)}: ${(arr||[]).map(x=>`${esc(x.name)} ${esc(k==="malz"?formatAmount(maltAmountInGrams(recipe,x.amount)):x.amount)}${k==="malz"?" g":""}`).join(", ")||"–"}`).join("<br>")}</p></div>
   <div><b>Sudhaus</b><p>Einmaischen: ${esc(recipe.mashInTemp||"–")} °C / ${esc(recipe.mashInTime||"–")} min · Gesamte Hopfenkochzeit: ${esc(recipe.totalBoilTime||"–")} min · Anstellwürze: ${esc(recipe.wortPlato||"–")} °P<br>Fertige Biermenge: ${recipe.finishedVolume?esc(recipe.finishedVolume)+" Liter":"–"}</p></div>
   <div><b>Gärung und Reifung</b><p>Flaschengärung: ${esc(recipe.bottleConditioning?.duration||"–")} / ${esc(recipe.bottleConditioning?.temp||"–")} °C<br>Reifung: ${esc(recipe.aging?.duration||"–")} / ${esc(recipe.aging?.temp||"–")} °C</p></div>
-  <div><b>Degustation</b><p>${(recipe.tasting||[]).map(x=>`${esc(x.label)}: ${esc(x.note||"–")}`).join("<br>")}</p></div></div></details>`:b.notes?`<p>${esc(b.notes)}</p>`:"";
+  </div></details>`:b.notes?`<p>${esc(b.notes)}</p>`:"";
  return `<article class="item beer-item"><div class="item-main"><b>${esc(b.name)}</b><div class="meta">${esc(b.style)} ${b.alcohol?`· ${esc(b.alcohol)}% vol`:""} ${recipe?.finishedVolume?`· ${esc(recipe.finishedVolume)} l fertig`:""}</div>${details}</div><div class="beer-actions"><button type="button" class="secondary" data-edit-beer="${b.id}">Bearbeiten</button><button type="button" class="secondary" data-export-beer="${b.id}">PDF-Rezept</button>${next?`<button type="button" class="secondary" data-beer-next="${b.id}">${next==="In Reifung"?"Als in Reifung markieren":"Als gebraut markieren"}</button>`:""}<button type="button" class="secondary" data-del-beer="${b.id}">Löschen</button></div></article>`;
 }
 
@@ -177,126 +172,104 @@ async function exportBeerPDF(beer){
  try{
   const JsPDF=await loadPdfLibrary(),doc=new JsPDF({orientation:"portrait",unit:"mm",format:[210,315]});
   const img=new Image();img.src=new URL("rezeptvorlage.png",location.href).href;
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Die Rezeptvorlage rezeptvorlage.png wurde nicht gefunden. Bitte die Bilddatei im gleichen GitHub-Ordner wie app.js ablegen."))});
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Die neue Rezeptvorlage rezeptvorlage.png wurde nicht gefunden. Bitte die Bilddatei zusammen mit app.js im gleichen GitHub-Ordner ablegen."))});
   doc.addImage(img,"PNG",0,0,210,315);
   const X=v=>v*210/1024,Y=v=>v*315/1536;
-  // Cover the baked-in placeholder words so the actual recipe name and style replace them cleanly.
-  doc.setFillColor(13,55,27);doc.setDrawColor(197,159,72);doc.setLineWidth(0.25);
-  doc.roundedRect(X(112),Y(310),X(290),Y(65),1.2,1.2,"FD");
-  doc.roundedRect(X(202),Y(415),X(114),Y(46),1.2,1.2,"FD");
-  // The malt amounts are stored and displayed in grams; replace the old printed 'kg' unit labels.
-  doc.setFillColor(247,226,174);doc.setDrawColor(247,226,174);
-  [600,633,666,699,732].forEach(y=>{doc.rect(X(408),Y(y),X(28),Y(24),"F");doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(15,35,20);doc.text("g",X(422),Y(y+18),{align:"center"});});
   const clean=v=>String(v??"").trim();
   const write=(txt,x,y,size=8.5,maxWidth=60,align="left")=>{
    txt=clean(txt);if(!txt)return;
    doc.setFont("helvetica","normal");doc.setFontSize(size);doc.setTextColor(15,35,20);
-   const lines=doc.splitTextToSize(txt,X(maxWidth));
-   doc.text(lines,X(x),Y(y),{align});
+   const lines=doc.splitTextToSize(txt,X(maxWidth));doc.text(lines,X(x),Y(y),{align});
   };
   const center=(txt,x1,x2,y,size=8.5)=>write(txt,(x1+x2)/2,y,size,x2-x1,"center");
-  const sumByHop=(rows)=>{
+  // Leere Vorlagenzeilen werden abgedeckt, damit nur tatsächlich erfasste Einträge erscheinen.
+  const hideRows=(xs,xe,ys,rowCount,maxRows,rowGap=30)=>{
+   if(rowCount>=maxRows)return;
+   doc.setFillColor(249,225,165);
+   for(let i=rowCount;i<maxRows;i++)doc.rect(X(xs),Y(ys+i*rowGap-13),X(xe-xs),Y(26),"F");
+  };
+  const sumByHop=rows=>{
    const map=new Map();
-   (rows||[]).filter(v=>v.name||v.amount).forEach(v=>{
-    const name=clean(v.name);const key=name.toLocaleLowerCase("de-CH");
-    const amount=Number(String(v.amount??"").replace(",","."));
-    const old=map.get(key);
+   (rows||[]).filter(v=>clean(v.name)||clean(v.amount)).forEach(v=>{
+    const name=clean(v.name),key=name.toLocaleLowerCase("de-CH"),amount=Number(String(v.amount??"").replace(",",".")),old=map.get(key);
     if(old){if(Number.isFinite(amount))old.amount+=amount;}
     else map.set(key,{name,amount:Number.isFinite(amount)?amount:0,raw:v.amount});
    });
    return [...map.values()];
   };
-  // Rezeptname und Bierstil ersetzen die bisherigen Platzhalter und stehen mittig im Feld.
-  center(beer.name,125,390,355,12);
-  center(beer.style,205,315,447,9);
-  // Erwartete Werte: mittig auf den jeweiligen Linien.
-  center(recipe.bottlingPlato,770,885,390,8.5);
-  center(beer.alcohol?`${beer.alcohol} % vol`:"",770,925,423,8.5);
-  // Malze: Bezeichnung und Grammangabe jeweils mittig in der Zeile.
-  (recipe.ingredients?.malz||[]).slice(0,5).forEach((v,i)=>{
-   const y=610+i*33;
-   center(v.name,48,320,y,8.5);
-   center(`${formatAmount(maltAmountInGrams(recipe,v.amount))}`,355,410,y,8.5);
+  const malts=(recipe.ingredients?.malz||[]).filter(v=>clean(v.name)||clean(v.amount)).slice(0,5);
+  const hops=sumByHop(recipe.ingredients?.hopfen).slice(0,5);
+  const rests=(recipe.rests||[]).filter(v=>clean(v.name)||clean(v.time)||clean(v.temp)).slice(0,5);
+  const boil=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.name)||clean(v.amount)||clean(v.time)).slice(0,5);
+  const fermentation=(recipe.fermentation||[]).filter(v=>clean(v.name)||clean(v.time)||clean(v.temp)).slice(0,5);
+  // Rezeptname, Bierstil und Hefe.
+  center(beer.name,45,500,374,12);
+  center(beer.style,205,325,425,9);
+  const yeasts=(recipe.ingredients?.hefe||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||""}${v.amount?` ${v.amount} g`:""}`.trim()).join(" · ");
+  center(yeasts,560,975,412,8.5);
+  // Malze: nur vorhandene Sorten, Mengen in Gramm.
+  hideRows(43,438,560,malts.length,5,30);
+  malts.forEach((v,i)=>{
+   const y=568+i*30;
+   center(v.name,45,325,y,8.5);
+   center(formatAmount(maltAmountInGrams(recipe,v.amount)),355,408,y,8.5);
+   doc.setFillColor(249,225,165);doc.rect(X(405),Y(y-10),X(34),Y(15),"F");
+   center("g",410,438,y,8.5);
   });
-  // Hopfenübersicht: gleiche Sorten zusammenfassen, Kochzeiten gehören ausschliesslich in den Kochplan.
-  sumByHop(recipe.ingredients?.hopfen).slice(0,5).forEach((v,i)=>{
-   const y=610+i*33;
-   center(v.name,500,840,y,8.5);
-   center(v.raw!==undefined&&v.amount===0? v.raw:formatAmount(v.amount),875,940,y,8.5);
+  // Hopfenübersicht: gleiche Sorten zusammengefasst.
+  hideRows(510,975,560,hops.length,5,30);
+  hops.forEach((v,i)=>{
+   const y=568+i*30;
+   center(v.name,510,850,y,8.5);
+   center(v.raw!==undefined&&v.amount===0?v.raw:formatAmount(v.amount),875,940,y,8.5);
   });
-  const extras=[];
-  (recipe.ingredients?.hefe||[]).filter(v=>v.name||v.amount).forEach(v=>extras.push(`Hefe: ${v.name||""} ${v.amount||""} g`));
-  (recipe.ingredients?.weitere||[]).filter(v=>v.name||v.amount).forEach(v=>extras.push(`Weitere Zutat: ${v.name||""} ${v.amount||""}`));
-  (recipe.rests||[]).slice(0,5).forEach((v,i)=>{
-   const y=871+i*37;
-   center(v.temp,105,205,y,8.5);center(v.time,235,310,y,8.5);
+  // Maischplan: Rastbezeichnung, Temperatur und Dauer.
+  hideRows(60,975,810,rests.length,5,30);
+  rests.forEach((v,i)=>{
+   const y=818+i*30;
+   center(v.name||`${i+1}. Rast`,105,330,y,8.2);
+   center(v.temp,360,655,y,8.5);
+   center(v.time,700,960,y,8.5);
   });
-  // Kochplan übernimmt jede einzelne Hopfengabe aus dem Rezept (nicht die zusammengefasste Übersicht).
-  (recipe.ingredients?.hopfen||[]).filter(v=>v.name||v.amount||v.time).slice(0,5).forEach((v,i)=>{
-   const y=885+i*30;
-   center(v.name,450,710,y,8.5);center(v.amount,750,835,y,8.5);center(v.time,870,980,y,8.5);
+  // Gärführung: nur eingetragene Schritte.
+  hideRows(65,400,1062,fermentation.length,5,30);
+  fermentation.forEach((v,i)=>{
+   const y=1070+i*30;
+   center(v.temp,78,205,y,8.5);
+   center(v.time,285,370,y,8.5);
   });
-  (recipe.fermentation||[]).slice(0,3).forEach((v,i)=>{
-   const y=1155+i*38;
-   center(v.temp,75,145,y,8.5);center(v.time,175,250,y,8.5);
+  // Hopfenkochplan: alle erfassten Hopfengaben, gleichmässig im verfügbaren Feld verteilt.
+  hideRows(450,980,1062,boil.length,5,25);
+  const boilY=boil.length>1?Math.min(29,105/Math.max(1,boil.length-1)):30;
+  boil.forEach((v,i)=>{
+   const y=1070+i*boilY;
+   center(v.name,455,710,y,8.2);
+   center(v.amount,730,830,y,8.2);
+   center(v.time,850,980,y,8.2);
   });
-  const extraFerment=(recipe.fermentation||[]).slice(3).map(v=>`Gärführung ${v.name||""}: ${v.time||""}, ${v.temp||""} °C`);
-  center(recipe.bottleSugar?`${recipe.bottleSugar} g`:"",420,655,1150,8.5);
-  center(recipe.bottleConditioning?.temp?`${recipe.bottleConditioning.temp} °C`:"",480,550,1187,8.5);
-  center(recipe.bottleConditioning?.duration||"",565,655,1187,8.5);
-  center(recipe.aging?.temp?`${recipe.aging.temp} °C`:"",480,550,1222,8.5);
-  center(recipe.aging?.duration||"",565,655,1222,8.5);
-  const firstFerment=(recipe.fermentation||[])[0];
-  const hopNotes=(recipe.ingredients?.hopfen||[]).filter(v=>v.note).map(v=>`${v.name||"Hopfen"}: ${v.note}`).join(" · ");
-  const extraIngredients=[...(recipe.ingredients?.hefe||[]).filter(v=>v.name||v.amount).map(v=>`Hefe ${v.name||""} ${v.amount||""} g`),...(recipe.ingredients?.weitere||[]).filter(v=>v.name||v.amount).map(v=>`${v.name||"Weitere Zutat"} ${v.amount||""}`)].join(" · ");
+  // Karbonisierung und Lagerung. Die Zuckermenge wird als g/L ausgegeben.
+  const volume=Number(String(recipe.finishedVolume??"").replace(",","."));
+  const sugar=Number(String(recipe.bottleSugar??"").replace(",","."));
+  const sugarPerLiter=volume>0&&Number.isFinite(sugar)?(sugar/volume):null;
+  center(sugarPerLiter!==null?`${formatAmount(sugarPerLiter)} g/L`:"",205,455,1334,8.5);
+  center(recipe.bottleConditioning?.temp?`${recipe.bottleConditioning.temp} °C`:"",330,395,1380,8.2);
+  center(recipe.bottleConditioning?.duration||"",420,485,1380,8.2);
+  center(recipe.aging?.temp?`${recipe.aging.temp} °C`:"",330,395,1423,8.2);
+  center(recipe.aging?.duration||"",420,485,1423,8.2);
+  // Notizen / Tipps im unteren rechten Vorlagenfeld.
+  const hopNotes=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.note)).map(v=>`${v.name||"Hopfen"}: ${v.note}`).join(" · ");
+  const otherIngredients=(recipe.ingredients?.weitere||[]).filter(v=>v.name||v.amount).map(v=>`${v.name||"Zutat"} ${v.amount||""}`.trim()).join(" · ");
   const noteLines=[
-   `Status: ${beer.status||"Geplant"} · Einmaischen: ${recipe.mashInTemp||"–"} °C / ${recipe.mashInTime||"–"} min`,
-   firstFerment?`Anstelltemperatur: ${firstFerment.temp||"–"} °C / ${firstFerment.time||"–"}`:"",
-   `Gesamte Hopfenkochzeit: ${recipe.totalBoilTime||"–"} min · Anstellwürze: ${recipe.wortPlato||"–"} °P`,
-   [`Fertige Biermenge: ${recipe.finishedVolume||"–"} Liter`,extraIngredients].filter(Boolean).join(" · "),
-   [hopNotes,...extraFerment].filter(Boolean).join(" · ")
-  ].filter(Boolean).slice(0,5);
-  noteLines.forEach((v,i)=>write(v,750,1158+i*24,8.5,230));
-  (recipe.tasting||[]).forEach((v,i)=>write(`${v.label}: ${v.note||"—"}`,145,1340+i*25,8.5,720));
+   `Status: ${beer.status||"Geplant"}`,
+   `Einmaischen: ${recipe.mashInTemp||"–"} °C / ${recipe.mashInTime||"–"} min`,
+   `Hopfenkochzeit: ${recipe.totalBoilTime||"–"} min · Anstellwürze: ${recipe.wortPlato||"–"} °P`,
+   `Fertige Biermenge: ${recipe.finishedVolume||"–"} Liter`,
+   [hopNotes,otherIngredients].filter(Boolean).join(" · ")
+  ].filter(Boolean);
+  noteLines.slice(0,5).forEach((v,i)=>write(v,560,1322+i*30,8.1,405));
   const safeName=clean(beer.name).replace(/[^a-z0-9äöüß_-]+/gi,"-").replace(/^-|-$/g,"")||"Bierrezept";
   doc.save(`${safeName}-Rezept-Brauerei-Hoti.pdf`);
  }catch(err){alert(err.message||"Das PDF konnte nicht erstellt werden.")}finally{if(button){button.disabled=false;button.textContent="PDF-Rezept"}}
-}
-
-function buildAlcoholUI(){
- const root=$("view-progress");if(!root||root.dataset.alcoholBuilt==="1")return;root.dataset.alcoholBuilt="1";
- root.innerHTML=`<div class="alcohol-page">
-  <div class="heading"><div><div class="eyebrow">FORTSCHRITT</div><h2>Alkohol-Auswertung</h2><div class="muted small">Unabhängig von deinen To-do-Aufgaben · Reinalkohol in Gramm</div></div></div>
-  <section class="recipe-section alcohol-entry-section"><h3>Alkoholkonsum erfassen</h3>
-   <button type="button" class="alcohol-zero" id="alcohol-zero">○ <span>Heute nichts getrunken</span><small>0.0 g Reinalkohol</small></button>
-   <form id="alcohol-form" class="alcohol-form"><div class="alcohol-date-picker" style="display:block;margin:0 0 18px 0;max-width:360px"><label for="alcohol-date" style="display:block;font-weight:600">Datum auswählen</label><input id="alcohol-date" type="date" required style="display:block;width:100%;margin-top:8px;min-height:48px"></div><div class="alcohol-form-row"><label>Drink<select id="alcohol-drink" required><option value="Bier">Bier</option><option value="Wein">Wein</option><option value="Met">Met</option><option value="Whisky/Gin">Whisky/Gin</option><option value="Likör">Likör</option><option value="Aperol/Suser">Aperol/Suser</option></select></label><label>Menge (dl)<input id="alcohol-amount" type="number" min="0.1" step="0.1" placeholder="z. B. 5" required></label><button type="submit">Eintrag hinzufügen</button></div><div class="muted small" id="alcohol-entry-date"></div><div class="message" id="alcohol-message"></div></form>
-   <div id="alcohol-today-entries" class="stack"></div>
-  </section>
-  <section class="recipe-section"><div class="heading"><div><h3>Letzte 14 Tage</h3><div class="muted small">Tägliche Gesamtmenge an Reinalkohol</div></div></div><div id="alcohol-chart"></div></section>
-  <section class="recipe-section"><h3>Erfasste Tage</h3><p class="muted small">Vergangene Tage können hier nur durch zusätzliche Drinks ergänzt werden. Bestehende Einträge lassen sich nicht reduzieren oder löschen.</p><div id="alcohol-history" class="stack"></div></section>
- </div>`;
- $("alcohol-form").onsubmit=async e=>{e.preventDefault();const drink=$("alcohol-drink").value,amount=Number($("alcohol-amount").value);if(!Number.isFinite(amount)||amount<=0){msg("alcohol-message","Bitte eine Menge grösser als 0 dl eingeben.");return}try{await add("kp_alcohol_entries",{entry_date:alcoholSelectedDate,drink,amount_dl:amount});$("alcohol-amount").value="";await load();msg("alcohol-message","Eintrag hinzugefügt.")}catch(x){msg("alcohol-message",x.message)}};
- $("alcohol-zero").onclick=async()=>{try{if(alcoholEntries.some(x=>x.entry_date===today())){msg("alcohol-message","Für heute ist bereits ein Eintrag vorhanden. Du kannst weitere Drinks ergänzen.");return}await add("kp_alcohol_entries",{entry_date:today(),drink:"Heute nichts getrunken",amount_dl:0});alcoholSelectedDate=today();await load();msg("alcohol-message","0.0 g für heute erfasst.")}catch(x){msg("alcohol-message",x.message)}};
-}
-const alcoholPercent={"Bier":5,"Wein":12,"Met":15,"Whisky/Gin":40,"Likör":25,"Aperol/Suser":8,"Heute nichts getrunken":0};
-const alcoholGrams=x=>Number(x.amount_dl||0)*100*(Number(alcoholPercent[x.drink]||0)/100)*0.789;
-const alcoholDayTotal=d=>alcoholEntries.filter(x=>x.entry_date===d).reduce((n,x)=>n+alcoholGrams(x),0);
-const alcoholClass=g=>g===0?"alcohol-green":g>24?"alcohol-red":"alcohol-orange";
-const alcoholDateLabel=d=>new Date(d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
-function renderAlcohol(){
- const root=$("view-progress");if(!root||root.dataset.alcoholBuilt!=="1")return;
- if(!alcoholReady){$("alcohol-chart").innerHTML=empty("Bitte zuerst die SQL-Datei alcohol_setup.sql im Supabase SQL Editor ausführen. Danach werden die Einträge gespeichert.");$("alcohol-history").innerHTML="";$("alcohol-today-entries").innerHTML="";msg("alcohol-entry-date","Datenbanktabelle noch nicht eingerichtet.");return}
- if(!alcoholSelectedDate)alcoholSelectedDate=today();
- $("alcohol-entry-date").textContent="Eintrag für: "+alcoholDateLabel(alcoholSelectedDate)+(alcoholSelectedDate===today()?" (heute)":" (Ergänzung eines vergangenen Tages)");
- const todays=alcoholEntries.filter(x=>x.entry_date===today()).sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
- $("alcohol-zero").disabled=todays.length>0;$("alcohol-zero").classList.toggle("selected",todays.some(x=>x.drink==="Heute nichts getrunken"));
- $("alcohol-today-entries").innerHTML=todays.length?`<div class="alcohol-total">Heute insgesamt: <strong>${alcoholDayTotal(today()).toFixed(1)} g</strong> Reinalkohol</div>`+todays.map(x=>`<div class="item alcohol-entry-item"><div class="item-main"><b>${esc(x.drink)}</b><div class="meta">${Number(x.amount_dl||0).toFixed(1)} dl · ${alcoholGrams(x).toFixed(1)} g Reinalkohol</div></div></div>`).join(""):empty("Für heute ist noch nichts eingetragen.");
- const days=Array.from({length:14},(_,i)=>{let d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-13+i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`});
- const vals=days.map(d=>({date:d,total:alcoholDayTotal(d)})),max=Math.max(24,...vals.map(x=>x.total));
- $("alcohol-chart").innerHTML=`<div class="chart alcohol-chart">${vals.map(x=>{const cls=alcoholClass(x.total),height=x.total===0?4:Math.max(5,Math.min(100,x.total/max*100));return `<div class="chart-day"><div class="chart-bar-wrap"><div class="chart-bar ${cls}" style="height:${height}%" title="${x.total.toFixed(1)} g Reinalkohol"></div></div><b>${x.total.toFixed(1)} g</b><span>${x.date.slice(5)}</span></div>`}).join("")}</div><div class="chart-legend alcohol-legend"><span><i class="legend-bar alcohol-green"></i> 0 g</span><span><i class="legend-bar alcohol-orange"></i> 0 bis 24 g</span><span><i class="legend-bar alcohol-red"></i> über 24 g</span></div>`;
- const dates=[...new Set(alcoholEntries.map(x=>x.entry_date))].sort((a,b)=>b.localeCompare(a));
- $("alcohol-history").innerHTML=dates.length?dates.map(d=>{const total=alcoholDayTotal(d),items=alcoholEntries.filter(x=>x.entry_date===d);return `<article class="item alcohol-history-item ${alcoholClass(total)}"><div class="item-main"><b>${esc(alcoholDateLabel(d))}</b><div class="meta">${items.map(x=>`${esc(x.drink)}: ${Number(x.amount_dl||0).toFixed(1)} dl`).join(" · ")}</div></div><strong>${total.toFixed(1)} g</strong><button type="button" class="secondary" data-alcohol-add="${d}">Ergänzen</button></article>`}).join(""):empty("Noch keine Tage erfasst.");
- document.querySelectorAll("[data-alcohol-add]").forEach(b=>b.onclick=()=>{alcoholSelectedDate=b.dataset.alcoholAdd;$("alcohol-entry-date").textContent="Eintrag für: "+alcoholDateLabel(alcoholSelectedDate)+" (Ergänzung eines vergangenen Tages)";$("alcohol-drink").focus();$("alcohol-form").scrollIntoView({behavior:"smooth",block:"center"})});
 }
 
 function render(){
@@ -315,7 +288,6 @@ function render(){
  $("beer-list-planned").innerHTML=normalized.filter(b=>b.status==="Geplant"||!["In Reifung","Gebraut"].includes(b.status)).map(beerCard).join("")||empty("Noch keine geplanten Sude.");
  $("beer-list-aging").innerHTML=normalized.filter(b=>b.status==="In Reifung").map(beerCard).join("")||empty("Aktuell keine Biere in Reifung.");
  $("beer-list-brewed").innerHTML=normalized.filter(b=>b.status==="Gebraut").map(beerCard).join("")||empty("Noch keine gebrauten Biere.");
- $("review-beer").innerHTML=beers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("");$("review-list").innerHTML=reviews.map(r=>`<article class="item"><div class="item-main"><b>${esc(beers.find(b=>b.id===r.beer_id)?.name||"Bier")} · ${r.score}/10</b><div class="meta">${esc(r.notes)}</div></div></article>`).join("")||empty("Noch keine Verkostungen.");
 
  document.querySelectorAll("[data-edit-beer]").forEach(e=>e.onclick=()=>{
   const b=beers.find(x=>String(x.id)===String(e.dataset.editBeer));if(!b)return;
@@ -329,7 +301,6 @@ function render(){
   (recipe.rests||[]).forEach((v,i)=>{const t=form.querySelectorAll("[data-rest='time']")[i],p=form.querySelectorAll("[data-rest='temp']")[i];if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
   (recipe.boil||[]).forEach((v,i)=>{const row=form.querySelectorAll('[data-ingredient="hopfen"][data-field="name"]')[i]?.closest(".recipe-row");if(row){const time=row.querySelector('[data-field="time"]'),note=row.querySelector('[data-field="note"]');if(time&&!time.value)time.value=v.time||"";if(note&&!note.value)note.value=v.note||""}});
   (recipe.fermentation||[]).forEach((v,i)=>{const n=form.querySelectorAll("[data-ferment='name']")[i],t=form.querySelectorAll("[data-ferment='time']")[i],p=form.querySelectorAll("[data-ferment='temp']")[i];if(n)n.value=v.name||"";if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
-  (recipe.tasting||[]).forEach((v,i)=>{const el=form.querySelector(`[data-tasting="${i}"]`);if(el)el.value=v.note||""});
   form.dataset.editBeerId=b.id;form.querySelector('[type="submit"]').textContent="Änderungen speichern";
   msg("brew-message","Du bearbeitest jetzt dieses Rezept.");form.dataset.openingEdit="1";document.querySelector('[data-brew-view="create"]').click();form.scrollIntoView({behavior:"smooth",block:"start"});
  });
@@ -338,7 +309,7 @@ function render(){
  document.querySelectorAll("[data-del-beer]").forEach(e=>e.onclick=async()=>{if(!confirm("Dieses Bier endgültig löschen?"))return;try{await req(db.from("kp_beers").delete().eq("id",e.dataset.delBeer));await load()}catch(x){msg("app-message",x.message)}});
  document.querySelectorAll("[data-beer-next]").forEach(e=>e.onclick=async()=>{const b=beers.find(x=>String(x.id)===String(e.dataset.beerNext));if(!b)return;const status=b.status==="Geplant"||b.status==="Sud geplant"||b.status==="In Gärung"?"In Reifung":"Gebraut";try{await req(db.from("kp_beers").update({status}).eq("id",b.id));await load()}catch(x){msg("app-message",x.message)}});
  $("idea-list").innerHTML=ideas.map(i=>`<article class="item"><div class="item-main"><b>${esc(i.title)}</b><div class="meta">${esc(i.notes)}</div></div><button class="secondary" data-del-idea="${i.id}">Löschen</button></article>`).join("")||empty("Noch keine Ideen.");document.querySelectorAll("[data-del-idea]").forEach(e=>e.onclick=async()=>{try{await req(db.from("kp_ideas").delete().eq("id",e.dataset.delIdea));await load()}catch(x){msg("app-message",x.message)}});
- if($("total-reviews"))$("total-reviews").textContent=reviews.length;if($("progress-total-tasks"))$("progress-total-tasks").textContent=done.length;if($("progress-total-minutes"))$("progress-total-minutes").textContent=done.reduce((n,x)=>n+Number(x.minutes||0),0)+" min";
+if($("progress-total-tasks"))$("progress-total-tasks").textContent=done.length;if($("progress-total-minutes"))$("progress-total-minutes").textContent=done.reduce((n,x)=>n+Number(x.minutes||0),0)+" min";
  ["total-tasks","total-minutes"].forEach(id=>{const el=$(id);if(el){const card=el.closest(".panel")||el.parentElement;if(card)card.hidden=true;}});
  const openPanel=$("task-panel-open"),stats=openPanel?.querySelector(":scope > .stats"),openHeading=openPanel?[...openPanel.querySelectorAll("h3")].find(h=>h.textContent.trim()==="Offene Aufgaben"):null;if(stats&&openHeading)openPanel.insertBefore(stats,openHeading);
 
@@ -374,7 +345,6 @@ function init(){if(!ok){msg("auth-message","Bitte Supabase URL und öffentlichen
  document.querySelectorAll("[data-task-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-task-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".task-panel").forEach(x=>x.hidden=x.id!=="task-panel-"+b.dataset.taskView)});
  $("task-form").onsubmit=async e=>{e.preventDefault();try{await add("kp_tasks",{title:$ ("task-title").value,minutes:+$ ("task-minutes").value,priority:$ ("task-priority").value,due_date:$ ("task-due").value||null,completed:false});e.target.reset();$ ("task-minutes").value=30;await load();document.querySelector('[data-task-view="open"]').click()}catch(x){msg("app-message",x.message)}};
  
- $("review-form").onsubmit=async e=>{e.preventDefault();try{await add("kp_reviews",{beer_id:+$ ("review-beer").value,score:+$ ("review-score").value,notes:$ ("review-notes").value});e.target.reset();await load()}catch(x){msg("app-message",x.message)}};
  $("daily-date").onchange=dailyLoad;$("daily-form").onsubmit=async e=>{e.preventDefault();try{let r={user_id:user.id,entry_date:$ ("daily-date").value};for(let i=1;i<=5;i++)r["answer"+i]=$ ("daily-"+i).value;let{error}=await db.from("kp_daily").upsert(r,{onConflict:"user_id,entry_date"});if(error)throw error;await load();msg("daily-message","Tagesabschluss gespeichert.")}catch(x){msg("daily-message",x.message)}};
  $("export-csv").onclick=()=>{let rows=[["Datum","Erreicht","Gelernt","Verbessert","Zeit verschwendet","Morgen besser machen"],...daily.map(x=>[x.entry_date,...[1,2,3,4,5].map(i=>x["answer"+i]||"")])],csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="klarplan-tagesabschluesse.csv";a.click();URL.revokeObjectURL(a.href)};
  $("idea-form").onsubmit=async e=>{e.preventDefault();try{await add("kp_ideas",{title:$ ("idea-title").value,notes:$ ("idea-notes").value});e.target.reset();await load()}catch(x){msg("app-message",x.message)}};init();
