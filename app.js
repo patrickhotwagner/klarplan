@@ -1,7 +1,7 @@
 (()=>{
 const c=window.KLARPLAN_CONFIG||{},ok=c.supabaseUrl&&c.supabaseAnonKey,$=id=>document.getElementById(id);
 let db,user,tasks=[],beers=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=null,editingId=null;
-const msg=(id,s)=>$(id).textContent=s||"",esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),empty=s=>`<div class="empty">${s}</div>`;
+const msg=(id,s)=>{const el=$(id);if(el)el.textContent=s||""},esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),empty=s=>`<div class="empty">${s}</div>`;
 const today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const req=async p=>{let{data,error}=await p;if(error)throw error;return data};
 const add=(t,r)=>req(db.from(t).insert({...r,user_id:user.id}).select().single());
@@ -55,9 +55,6 @@ function buildBrewery(){
       <div class="recipe-subsection"><h4>Flaschengärung</h4><label>Dauer<input name="bottleDuration" placeholder="z. B. 2 Wochen"></label><label>Temperatur (°C)<input name="bottleTemp" type="number" step="0.1" placeholder="°C"></label></div>
       <div class="recipe-subsection"><h4>Reifung</h4><label>Dauer<input name="agingDuration" placeholder="z. B. 3 Monate"></label><label>Temperatur (°C)<input name="agingTemp" type="number" step="0.1" placeholder="°C"></label></div>
      </div></section>
-     <div class="recipe-submit"><button type="submit">Rezept speichern</button><span class="message" id="brew-message"></span></div>
-    </form>
-   </section>
    <section class="brew-panel" id="brew-panel-planned" hidden><div class="eyebrow">BRAUEREI</div><h2>Sud geplant</h2><div id="beer-list-planned" class="stack"></div></section>
    <section class="brew-panel" id="brew-panel-aging" hidden><div class="eyebrow">BRAUEREI</div><h2>In Reifung</h2><div id="beer-list-aging" class="stack"></div></section>
    <section class="brew-panel" id="brew-panel-brewed" hidden><div class="eyebrow">BRAUEREI</div><h2>Bier gebraut</h2><div id="beer-list-brewed" class="stack"></div>
@@ -145,8 +142,7 @@ function beerCard(b){
  let details=recipe?`<details class="recipe-details"><summary>Rezeptdetails anzeigen</summary>
   <div class="recipe-detail-grid"><div><b>Zutaten</b><p>${Object.entries(recipe.ingredients||{}).map(([k,arr])=>`${esc(k)}: ${(arr||[]).map(x=>`${esc(x.name)} ${esc(k==="malz"?formatAmount(maltAmountInGrams(recipe,x.amount)):x.amount)}${k==="malz"?" g":""}`).join(", ")||"–"}`).join("<br>")}</p></div>
   <div><b>Sudhaus</b><p>Einmaischen: ${esc(recipe.mashInTemp||"–")} °C / ${esc(recipe.mashInTime||"–")} min · Gesamte Hopfenkochzeit: ${esc(recipe.totalBoilTime||"–")} min · Anstellwürze: ${esc(recipe.wortPlato||"–")} °P<br>Fertige Biermenge: ${recipe.finishedVolume?esc(recipe.finishedVolume)+" Liter":"–"}</p></div>
-  <div><b>Gärung und Reifung</b><p>Flaschengärung: ${esc(recipe.bottleConditioning?.duration||"–")} / ${esc(recipe.bottleConditioning?.temp||"–")} °C<br>Reifung: ${esc(recipe.aging?.duration||"–")} / ${esc(recipe.aging?.temp||"–")} °C</p></div>
-  </div></details>`:b.notes?`<p>${esc(b.notes)}</p>`:"";
+  <div><b>Gärung und Reifung</b><p>Flaschengärung: ${esc(recipe.bottleConditioning?.duration||"–")} / ${esc(recipe.bottleConditioning?.temp||"–")} °C<br>Reifung: ${esc(recipe.aging?.duration||"–")} / ${esc(recipe.aging?.temp||"–")} °C</p></div></div></details>`:b.notes?`<p>${esc(b.notes)}</p>`:"";
  return `<article class="item beer-item"><div class="item-main"><b>${esc(b.name)}</b><div class="meta">${esc(b.style)} ${b.alcohol?`· ${esc(b.alcohol)}% vol`:""} ${recipe?.finishedVolume?`· ${esc(recipe.finishedVolume)} l fertig`:""}</div>${details}</div><div class="beer-actions"><button type="button" class="secondary" data-edit-beer="${b.id}">Bearbeiten</button><button type="button" class="secondary" data-export-beer="${b.id}">PDF-Rezept</button>${next?`<button type="button" class="secondary" data-beer-next="${b.id}">${next==="In Reifung"?"Als in Reifung markieren":"Als gebraut markieren"}</button>`:""}<button type="button" class="secondary" data-del-beer="${b.id}">Löschen</button></div></article>`;
 }
 
@@ -284,6 +280,42 @@ async function exportBeerPDF(beer){
  }catch(err){alert(err.message||"Das PDF konnte nicht erstellt werden.")}finally{if(button){button.disabled=false;button.textContent="PDF-Rezept"}}
 }
 
+function buildAlcoholUI(){
+ const root=$("view-progress");if(!root||root.dataset.alcoholBuilt==="1")return;root.dataset.alcoholBuilt="1";
+ root.innerHTML=`<div class="alcohol-page">
+  <div class="heading"><div><div class="eyebrow">FORTSCHRITT</div><h2>Alkohol-Auswertung</h2><div class="muted small">Unabhängig von deinen To-do-Aufgaben · Reinalkohol in Gramm</div></div></div>
+  <section class="recipe-section alcohol-entry-section"><h3>Alkoholkonsum erfassen</h3>
+   <button type="button" class="alcohol-zero" id="alcohol-zero">○ <span>Heute nichts getrunken</span><small>0.0 g Reinalkohol</small></button>
+   <form id="alcohol-form" class="alcohol-form"><div class="alcohol-date-picker" style="display:block;margin:0 0 18px 0;max-width:360px"><label for="alcohol-date" style="display:block;font-weight:600">Datum auswählen</label><input id="alcohol-date" type="date" required style="display:block;width:100%;margin-top:8px;min-height:48px"></div><div class="alcohol-form-row"><label>Drink<select id="alcohol-drink" required><option value="Bier">Bier</option><option value="Wein">Wein</option><option value="Met">Met</option><option value="Whisky/Gin">Whisky/Gin</option><option value="Likör">Likör</option><option value="Aperol/Suser">Aperol/Suser</option></select></label><label>Menge (dl)<input id="alcohol-amount" type="number" min="0.1" step="0.1" placeholder="z. B. 5" required></label><button type="submit">Eintrag hinzufügen</button></div><div class="muted small" id="alcohol-entry-date"></div><div class="message" id="alcohol-message"></div></form>
+   <div id="alcohol-today-entries" class="stack"></div>
+  </section>
+  <section class="recipe-section"><div class="heading"><div><h3>Letzte 14 Tage</h3><div class="muted small">Tägliche Gesamtmenge an Reinalkohol</div></div></div><div id="alcohol-chart"></div></section>
+  <section class="recipe-section"><h3>Erfasste Tage</h3><p class="muted small">Vergangene Tage können hier nur durch zusätzliche Drinks ergänzt werden. Bestehende Einträge lassen sich nicht reduzieren oder löschen.</p><div id="alcohol-history" class="stack"></div></section>
+ </div>`;
+ $("alcohol-form").onsubmit=async e=>{e.preventDefault();const drink=$("alcohol-drink").value,amount=Number($("alcohol-amount").value);if(!Number.isFinite(amount)||amount<=0){msg("alcohol-message","Bitte eine Menge grösser als 0 dl eingeben.");return}try{await add("kp_alcohol_entries",{entry_date:alcoholSelectedDate,drink,amount_dl:amount});$("alcohol-amount").value="";await load();msg("alcohol-message","Eintrag hinzugefügt.")}catch(x){msg("alcohol-message",x.message)}};
+ $("alcohol-zero").onclick=async()=>{try{if(alcoholEntries.some(x=>x.entry_date===today())){msg("alcohol-message","Für heute ist bereits ein Eintrag vorhanden. Du kannst weitere Drinks ergänzen.");return}await add("kp_alcohol_entries",{entry_date:today(),drink:"Heute nichts getrunken",amount_dl:0});alcoholSelectedDate=today();await load();msg("alcohol-message","0.0 g für heute erfasst.")}catch(x){msg("alcohol-message",x.message)}};
+}
+const alcoholPercent={"Bier":5,"Wein":12,"Met":15,"Whisky/Gin":40,"Likör":25,"Aperol/Suser":8,"Heute nichts getrunken":0};
+const alcoholGrams=x=>Number(x.amount_dl||0)*100*(Number(alcoholPercent[x.drink]||0)/100)*0.789;
+const alcoholDayTotal=d=>alcoholEntries.filter(x=>x.entry_date===d).reduce((n,x)=>n+alcoholGrams(x),0);
+const alcoholClass=g=>g===0?"alcohol-green":g>24?"alcohol-red":"alcohol-orange";
+const alcoholDateLabel=d=>new Date(d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+function renderAlcohol(){
+ const root=$("view-progress");if(!root||root.dataset.alcoholBuilt!=="1")return;
+ if(!alcoholReady){$("alcohol-chart").innerHTML=empty("Bitte zuerst die SQL-Datei alcohol_setup.sql im Supabase SQL Editor ausführen. Danach werden die Einträge gespeichert.");$("alcohol-history").innerHTML="";$("alcohol-today-entries").innerHTML="";msg("alcohol-entry-date","Datenbanktabelle noch nicht eingerichtet.");return}
+ if(!alcoholSelectedDate)alcoholSelectedDate=today();
+ $("alcohol-entry-date").textContent="Eintrag für: "+alcoholDateLabel(alcoholSelectedDate)+(alcoholSelectedDate===today()?" (heute)":" (Ergänzung eines vergangenen Tages)");
+ const todays=alcoholEntries.filter(x=>x.entry_date===today()).sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
+ $("alcohol-zero").disabled=todays.length>0;$("alcohol-zero").classList.toggle("selected",todays.some(x=>x.drink==="Heute nichts getrunken"));
+ $("alcohol-today-entries").innerHTML=todays.length?`<div class="alcohol-total">Heute insgesamt: <strong>${alcoholDayTotal(today()).toFixed(1)} g</strong> Reinalkohol</div>`+todays.map(x=>`<div class="item alcohol-entry-item"><div class="item-main"><b>${esc(x.drink)}</b><div class="meta">${Number(x.amount_dl||0).toFixed(1)} dl · ${alcoholGrams(x).toFixed(1)} g Reinalkohol</div></div></div>`).join(""):empty("Für heute ist noch nichts eingetragen.");
+ const days=Array.from({length:14},(_,i)=>{let d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-13+i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`});
+ const vals=days.map(d=>({date:d,total:alcoholDayTotal(d)})),max=Math.max(24,...vals.map(x=>x.total));
+ $("alcohol-chart").innerHTML=`<div class="chart alcohol-chart">${vals.map(x=>{const cls=alcoholClass(x.total),height=x.total===0?4:Math.max(5,Math.min(100,x.total/max*100));return `<div class="chart-day"><div class="chart-bar-wrap"><div class="chart-bar ${cls}" style="height:${height}%" title="${x.total.toFixed(1)} g Reinalkohol"></div></div><b>${x.total.toFixed(1)} g</b><span>${x.date.slice(5)}</span></div>`}).join("")}</div><div class="chart-legend alcohol-legend"><span><i class="legend-bar alcohol-green"></i> 0 g</span><span><i class="legend-bar alcohol-orange"></i> 0 bis 24 g</span><span><i class="legend-bar alcohol-red"></i> über 24 g</span></div>`;
+ const dates=[...new Set(alcoholEntries.map(x=>x.entry_date))].sort((a,b)=>b.localeCompare(a));
+ $("alcohol-history").innerHTML=dates.length?dates.map(d=>{const total=alcoholDayTotal(d),items=alcoholEntries.filter(x=>x.entry_date===d);return `<article class="item alcohol-history-item ${alcoholClass(total)}"><div class="item-main"><b>${esc(alcoholDateLabel(d))}</b><div class="meta">${items.map(x=>`${esc(x.drink)}: ${Number(x.amount_dl||0).toFixed(1)} dl`).join(" · ")}</div></div><strong>${total.toFixed(1)} g</strong><button type="button" class="secondary" data-alcohol-add="${d}">Ergänzen</button></article>`}).join(""):empty("Noch keine Tage erfasst.");
+ document.querySelectorAll("[data-alcohol-add]").forEach(b=>b.onclick=()=>{alcoholSelectedDate=b.dataset.alcoholAdd;$("alcohol-entry-date").textContent="Eintrag für: "+alcoholDateLabel(alcoholSelectedDate)+" (Ergänzung eines vergangenen Tages)";$("alcohol-drink").focus();$("alcohol-form").scrollIntoView({behavior:"smooth",block:"center"})});
+}
+
 function render(){
  const completedToday=tasks.filter(x=>x.completed&&String(x.updated_at||"").slice(0,10)===today()),mins=completedToday.reduce((n,x)=>n+Number(x.minutes||0),0),targetToday=dailyTarget(today());
  $("task-count").textContent=`${completedToday.length} / ${targetToday}`;$ ("minutes-count").textContent=`${mins} min gesamt`;
@@ -321,15 +353,68 @@ function render(){
  document.querySelectorAll("[data-del-beer]").forEach(e=>e.onclick=async()=>{if(!confirm("Dieses Bier endgültig löschen?"))return;try{await req(db.from("kp_beers").delete().eq("id",e.dataset.delBeer));await load()}catch(x){msg("app-message",x.message)}});
  document.querySelectorAll("[data-beer-next]").forEach(e=>e.onclick=async()=>{const b=beers.find(x=>String(x.id)===String(e.dataset.beerNext));if(!b)return;const status=b.status==="Geplant"||b.status==="Sud geplant"||b.status==="In Gärung"?"In Reifung":"Gebraut";try{await req(db.from("kp_beers").update({status}).eq("id",b.id));await load()}catch(x){msg("app-message",x.message)}});
  $("idea-list").innerHTML=ideas.map(i=>`<article class="item"><div class="item-main"><b>${esc(i.title)}</b><div class="meta">${esc(i.notes)}</div></div><button class="secondary" data-del-idea="${i.id}">Löschen</button></article>`).join("")||empty("Noch keine Ideen.");document.querySelectorAll("[data-del-idea]").forEach(e=>e.onclick=async()=>{try{await req(db.from("kp_ideas").delete().eq("id",e.dataset.delIdea));await load()}catch(x){msg("app-message",x.message)}});
-if($("progress-total-tasks"))$("progress-total-tasks").textContent=done.length;if($("progress-total-minutes"))$("progress-total-minutes").textContent=done.reduce((n,x)=>n+Number(x.minutes||0),0)+" min";
+ if($("progress-total-tasks"))$("progress-total-tasks").textContent=done.length;if($("progress-total-minutes"))$("progress-total-minutes").textContent=done.reduce((n,x)=>n+Number(x.minutes||0),0)+" min";
  ["total-tasks","total-minutes"].forEach(id=>{const el=$(id);if(el){const card=el.closest(".panel")||el.parentElement;if(card)card.hidden=true;}});
  const openPanel=$("task-panel-open"),stats=openPanel?.querySelector(":scope > .stats"),openHeading=openPanel?[...openPanel.querySelectorAll("h3")].find(h=>h.textContent.trim()==="Offene Aufgaben"):null;if(stats&&openHeading)openPanel.insertBefore(stats,openHeading);
 
  renderAlcohol();
 }
 async function dailyLoad(){let x=daily.find(r=>r.entry_date===$("daily-date").value);for(let i=1;i<=5;i++)$("daily-"+i).value=x?.["answer"+i]||""}
-async function enter(){$("login").hidden=true;$ ("workspace").hidden=false;$ ("daily-date").value=today();try{await load();await dailyLoad()}catch(e){msg("app-message",e.message)}}
-function init(){if(!ok){msg("auth-message","Bitte Supabase URL und öffentlichen Key in config.js eintragen.");return}if(!window.supabase){msg("auth-message","Supabase konnte nicht geladen werden.");return}db=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);db.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;enter()}});db.auth.onAuthStateChange((_e,s)=>{if(s){user=s.user;enter()}else{$("workspace").hidden=true;$("login").hidden=false}})}
+let activeAuthUserId=null,authListenerAttached=false;
+async function enter(){
+ if(!user?.id)return;
+ if(activeAuthUserId===user.id)return;
+ activeAuthUserId=user.id;
+ const login=$("login"),workspace=$("workspace"),date=$("daily-date");
+ if(login)login.hidden=true;if(workspace)workspace.hidden=false;if(date)date.value=today();
+ try{await load();await dailyLoad()}catch(e){msg("app-message",e.message||"Die App-Daten konnten nicht geladen werden.")}
+}
+async function init(){
+ if(!ok){msg("auth-message","Supabase-Konfiguration fehlt: Bitte config.js mit URL und öffentlichem Key prüfen.");return}
+ if(!window.supabase){msg("auth-message","Supabase konnte nicht geladen werden. Bitte die Internetverbindung prüfen.");return}
+ try{
+  if(!db)db=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);
+  if(!authListenerAttached){
+   authListenerAttached=true;
+   db.auth.onAuthStateChange((_event,session)=>{
+    setTimeout(()=>{
+     if(session){user=session.user;enter()}
+     else{user=null;activeAuthUserId=null;if($("workspace"))$("workspace").hidden=true;if($("login"))$("login").hidden=false}
+    },0);
+   });
+  }
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(data?.session){user=data.session.user;await enter()}
+ }catch(e){msg("auth-message","Anmeldung konnte nicht initialisiert werden: "+(e.message||e))}
+}
+const authForm=$("auth-form");
+if(authForm)authForm.onsubmit=async e=>{
+ e.preventDefault();
+ try{
+  if(!db){await init();if(!db)return}
+  const email=$("email")?.value?.trim()||"",password=$("password")?.value||"";
+  if(!email||!password){msg("auth-message","Bitte E-Mail-Adresse und Passwort eingeben.");return}
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  user=data.user;await enter();msg("auth-message","");
+ }catch(x){msg("auth-message",x.message||"Anmeldung fehlgeschlagen.")}
+};
+const signupButton=$("signup");
+if(signupButton)signupButton.onclick=async()=>{
+ try{
+  if(!db){await init();if(!db)return}
+  const email=$("email")?.value?.trim()||"",password=$("password")?.value||"";
+  if(!email||!password){msg("auth-message","Bitte E-Mail-Adresse und Passwort eingeben.");return}
+  const {data,error}=await db.auth.signUp({email,password});
+  if(error)throw error;
+  msg("auth-message",data?.session?"Konto erstellt und angemeldet.":"Konto erstellt. Falls nötig, E-Mail bestätigen und danach anmelden.");
+ }catch(x){msg("auth-message",x.message||"Registrierung fehlgeschlagen.")}
+};
+const logoutButton=$("logout");
+if(logoutButton)logoutButton.onclick=async()=>{try{if(db)await db.auth.signOut()}catch(x){msg("app-message",x.message||"Abmeldung fehlgeschlagen.")}};
+// Auth wird vor dem Aufbau der übrigen Module gestartet, damit ein UI-Fehler den Login nicht blockiert.
+init();
  buildBrewery();
  buildAlcoholUI();
  // Delegierte Ereignisse: bleiben auch dann aktiv, wenn die Aufgabenliste neu aufgebaut wird.
@@ -351,13 +436,11 @@ function init(){if(!ok){msg("auth-message","Bitte Supabase URL und öffentlichen
    editingId=null;msg("app-message","Aufgabe aktualisiert.");await load();
   }catch(x){if(save){save.disabled=false;save.textContent="Speichern"}msg("app-message","Aufgabe konnte nicht gespeichert werden: "+(x.message||x))}
  });
- $("auth-form").onsubmit=async e=>{e.preventDefault();if(!ok)return init();let{data,error}=await db.auth.signInWithPassword({email:$ ("email").value,password:$ ("password").value});if(error)msg("auth-message",error.message);else{user=data.user;enter()}};
- $("signup").onclick=async()=>{if(!ok)return init();let{error}=await db.auth.signUp({email:$ ("email").value,password:$ ("password").value});msg("auth-message",error?.message||"Konto erstellt. Falls nötig, E-Mail bestätigen und danach anmelden.")};$("logout").onclick=()=>db.auth.signOut();
  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.hidden=x.id!=="view-"+b.dataset.view)});
  document.querySelectorAll("[data-task-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-task-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".task-panel").forEach(x=>x.hidden=x.id!=="task-panel-"+b.dataset.taskView)});
  $("task-form").onsubmit=async e=>{e.preventDefault();try{await add("kp_tasks",{title:$ ("task-title").value,minutes:+$ ("task-minutes").value,priority:$ ("task-priority").value,due_date:$ ("task-due").value||null,completed:false});e.target.reset();$ ("task-minutes").value=30;await load();document.querySelector('[data-task-view="open"]').click()}catch(x){msg("app-message",x.message)}};
  
  $("daily-date").onchange=dailyLoad;$("daily-form").onsubmit=async e=>{e.preventDefault();try{let r={user_id:user.id,entry_date:$ ("daily-date").value};for(let i=1;i<=5;i++)r["answer"+i]=$ ("daily-"+i).value;let{error}=await db.from("kp_daily").upsert(r,{onConflict:"user_id,entry_date"});if(error)throw error;await load();msg("daily-message","Tagesabschluss gespeichert.")}catch(x){msg("daily-message",x.message)}};
  $("export-csv").onclick=()=>{let rows=[["Datum","Erreicht","Gelernt","Verbessert","Zeit verschwendet","Morgen besser machen"],...daily.map(x=>[x.entry_date,...[1,2,3,4,5].map(i=>x["answer"+i]||"")])],csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="klarplan-tagesabschluesse.csv";a.click();URL.revokeObjectURL(a.href)};
- $("idea-form").onsubmit=async e=>{e.preventDefault();try{await add("kp_ideas",{title:$ ("idea-title").value,notes:$ ("idea-notes").value});e.target.reset();await load()}catch(x){msg("app-message",x.message)}};init();
+ $("idea-form").onsubmit=async e=>{e.preventDefault();try{await add("kp_ideas",{title:$ ("idea-title").value,notes:$ ("idea-notes").value});e.target.reset();await load()}catch(x){msg("app-message",x.message)}};
 })();
