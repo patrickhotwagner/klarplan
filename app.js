@@ -153,37 +153,84 @@ async function exportBeerPDF(beer){
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Die Rezeptvorlage rezeptvorlage.png wurde nicht gefunden. Bitte die Bilddatei im gleichen GitHub-Ordner wie app.js ablegen."))});
   doc.addImage(img,"PNG",0,0,210,315);
   const X=v=>v*210/1024,Y=v=>v*315/1536;
+  // Cover the baked-in placeholder words so the actual recipe name and style replace them cleanly.
+  doc.setFillColor(13,55,27);doc.setDrawColor(197,159,72);doc.setLineWidth(0.25);
+  doc.roundedRect(X(112),Y(310),X(290),Y(65),1.2,1.2,"FD");
+  doc.roundedRect(X(202),Y(415),X(114),Y(46),1.2,1.2,"FD");
+  // The malt amounts are stored and displayed in grams; replace the old printed 'kg' unit labels.
+  doc.setFillColor(247,226,174);doc.setDrawColor(247,226,174);
+  [600,633,666,699,732].forEach(y=>{doc.rect(X(408),Y(y),X(28),Y(24),"F");doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(15,35,20);doc.text("g",X(422),Y(y+18),{align:"center"});});
   const clean=v=>String(v??"").trim();
-  const write=(txt,x,y,size=9,maxWidth=60)=>{
+  const write=(txt,x,y,size=8.5,maxWidth=60,align="left")=>{
    txt=clean(txt);if(!txt)return;
    doc.setFont("helvetica","normal");doc.setFontSize(size);doc.setTextColor(15,35,20);
    const lines=doc.splitTextToSize(txt,X(maxWidth));
-   doc.text(lines,X(x),Y(y));
+   doc.text(lines,X(x),Y(y),{align});
   };
-  const line=(txt,x,y,w,size=8)=>write(txt,x,y,size,w);
-  write(beer.name,140,354,17,350);
-  write(beer.style,210,438,12,270);
-  write(recipe.bottlingPlato,790,390,9,100);
-  write(beer.alcohol?`${beer.alcohol} % vol`:"",790,423,9,110);
-  (recipe.ingredients?.malz||[]).slice(0,5).forEach((v,i)=>{const y=610+i*33;line(v.name,48,y,275,8);line(`${formatAmount(maltAmountInGrams(recipe,v.amount))} g`,355,y,55,8)});
-  (recipe.ingredients?.hopfen||[]).slice(0,5).forEach((v,i)=>{const y=610+i*33;line(v.name,500,y,250,8);line(v.amount,770,y,55,8);line(v.time,850,y,55,8)});
+  const center=(txt,x1,x2,y,size=8.5)=>write(txt,(x1+x2)/2,y,size,x2-x1,"center");
+  const sumByHop=(rows)=>{
+   const map=new Map();
+   (rows||[]).filter(v=>v.name||v.amount).forEach(v=>{
+    const name=clean(v.name);const key=name.toLocaleLowerCase("de-CH");
+    const amount=Number(String(v.amount??"").replace(",","."));
+    const old=map.get(key);
+    if(old){if(Number.isFinite(amount))old.amount+=amount;}
+    else map.set(key,{name,amount:Number.isFinite(amount)?amount:0,raw:v.amount});
+   });
+   return [...map.values()];
+  };
+  // Rezeptname und Bierstil ersetzen die bisherigen Platzhalter und stehen mittig im Feld.
+  center(beer.name,125,390,355,12);
+  center(beer.style,205,315,447,9);
+  // Erwartete Werte: mittig auf den jeweiligen Linien.
+  center(recipe.bottlingPlato,770,885,390,8.5);
+  center(beer.alcohol?`${beer.alcohol} % vol`:"",770,925,423,8.5);
+  // Malze: Bezeichnung und Grammangabe jeweils mittig in der Zeile.
+  (recipe.ingredients?.malz||[]).slice(0,5).forEach((v,i)=>{
+   const y=610+i*33;
+   center(v.name,48,320,y,8.5);
+   center(`${formatAmount(maltAmountInGrams(recipe,v.amount))}`,355,410,y,8.5);
+  });
+  // Hopfenübersicht: gleiche Sorten zusammenfassen, Kochzeiten gehören ausschliesslich in den Kochplan.
+  sumByHop(recipe.ingredients?.hopfen).slice(0,5).forEach((v,i)=>{
+   const y=610+i*33;
+   center(v.name,500,840,y,8.5);
+   center(v.raw!==undefined&&v.amount===0? v.raw:formatAmount(v.amount),875,940,y,8.5);
+  });
   const extras=[];
   (recipe.ingredients?.hefe||[]).filter(v=>v.name||v.amount).forEach(v=>extras.push(`Hefe: ${v.name||""} ${v.amount||""} g`));
   (recipe.ingredients?.weitere||[]).filter(v=>v.name||v.amount).forEach(v=>extras.push(`Weitere Zutat: ${v.name||""} ${v.amount||""}`));
-  (recipe.rests||[]).slice(0,5).forEach((v,i)=>{const y=871+i*37;line(v.temp,130,y,72,8);line(v.time,270,y,70,8)});
-  (recipe.boil||[]).slice(0,5).forEach((v,i)=>{const y=885+i*30;line(v.name,450,y,255,8);line(v.amount||"",750,y,80,8);line(v.time,870,y,110,8)});
-  (recipe.fermentation||[]).slice(0,3).forEach((v,i)=>{const y=1155+i*38;line(v.temp,70,y,55,8);line(v.time,175,y,75,8)});
+  (recipe.rests||[]).slice(0,5).forEach((v,i)=>{
+   const y=871+i*37;
+   center(v.temp,105,205,y,8.5);center(v.time,235,310,y,8.5);
+  });
+  // Kochplan übernimmt jede einzelne Hopfengabe aus dem Rezept (nicht die zusammengefasste Übersicht).
+  (recipe.ingredients?.hopfen||[]).filter(v=>v.name||v.amount||v.time).slice(0,5).forEach((v,i)=>{
+   const y=885+i*30;
+   center(v.name,450,710,y,8.5);center(v.amount,750,835,y,8.5);center(v.time,870,980,y,8.5);
+  });
+  (recipe.fermentation||[]).slice(0,3).forEach((v,i)=>{
+   const y=1155+i*38;
+   center(v.temp,75,145,y,8.5);center(v.time,175,250,y,8.5);
+  });
   const extraFerment=(recipe.fermentation||[]).slice(3).map(v=>`Gärführung ${v.name||""}: ${v.time||""}, ${v.temp||""} °C`);
-  write(recipe.bottleSugar?`${recipe.bottleSugar} g`:"",420,1150,8,220);
-  write(recipe.bottleConditioning?.temp?`${recipe.bottleConditioning.temp} °C`:"",485,1187,8,65);
-  write(recipe.bottleConditioning?.duration||"",565,1187,8,100);
-  write(recipe.aging?.temp?`${recipe.aging.temp} °C`:"",485,1222,8,65);
-  write(recipe.aging?.duration||"",565,1222,8,100);
-  const restNotes=(recipe.rests||[]).map((v,i)=>`${v.name||["Ferulasäurerast","Eiweissrast","Maltoserast","Verzuckerungsrast","Abmaischen"][i]}: ${v.time||"–"} min / ${v.temp||"–"} °C`);
-  const boilNotes=(recipe.ingredients?.hopfen||[]).filter(v=>v.note).map(v=>`Hopfen ${v.name||""}: ${v.note}`);
-  const noteLines=[`Status: ${beer.status||"Geplant"}`,recipe.mashInTemp?`Einmaischen: ${recipe.mashInTemp} °C${recipe.mashInTime?` / ${recipe.mashInTime} min`:""}`:"",recipe.totalBoilTime?`Gesamte Hopfenkochzeit: ${recipe.totalBoilTime} min`:"",recipe.wortPlato?`Anstellwürze: ${recipe.wortPlato} °P`:"",recipe.finishedVolume?`Fertige Biermenge: ${recipe.finishedVolume} Liter`:"",...restNotes,...boilNotes,...extras,...extraFerment].filter(Boolean);
-  noteLines.forEach((v,i)=>write(v,750,1158+i*22,6.8,230));
-  (recipe.tasting||[]).forEach((v,i)=>write(`${v.label}: ${v.note||"—"}`,145,1340+i*25,7,720));
+  center(recipe.bottleSugar?`${recipe.bottleSugar} g`:"",420,655,1150,8.5);
+  center(recipe.bottleConditioning?.temp?`${recipe.bottleConditioning.temp} °C`:"",480,550,1187,8.5);
+  center(recipe.bottleConditioning?.duration||"",565,655,1187,8.5);
+  center(recipe.aging?.temp?`${recipe.aging.temp} °C`:"",480,550,1222,8.5);
+  center(recipe.aging?.duration||"",565,655,1222,8.5);
+  const firstFerment=(recipe.fermentation||[])[0];
+  const hopNotes=(recipe.ingredients?.hopfen||[]).filter(v=>v.note).map(v=>`${v.name||"Hopfen"}: ${v.note}`).join(" · ");
+  const extraIngredients=[...(recipe.ingredients?.hefe||[]).filter(v=>v.name||v.amount).map(v=>`Hefe ${v.name||""} ${v.amount||""} g`),...(recipe.ingredients?.weitere||[]).filter(v=>v.name||v.amount).map(v=>`${v.name||"Weitere Zutat"} ${v.amount||""}`)].join(" · ");
+  const noteLines=[
+   `Status: ${beer.status||"Geplant"} · Einmaischen: ${recipe.mashInTemp||"–"} °C / ${recipe.mashInTime||"–"} min`,
+   firstFerment?`Anstelltemperatur: ${firstFerment.temp||"–"} °C / ${firstFerment.time||"–"}`:"",
+   `Gesamte Hopfenkochzeit: ${recipe.totalBoilTime||"–"} min · Anstellwürze: ${recipe.wortPlato||"–"} °P`,
+   [`Fertige Biermenge: ${recipe.finishedVolume||"–"} Liter`,extraIngredients].filter(Boolean).join(" · "),
+   [hopNotes,...extraFerment].filter(Boolean).join(" · ")
+  ].filter(Boolean).slice(0,5);
+  noteLines.forEach((v,i)=>write(v,750,1158+i*24,8.5,230));
+  (recipe.tasting||[]).forEach((v,i)=>write(`${v.label}: ${v.note||"—"}`,145,1340+i*25,8.5,720));
   const safeName=clean(beer.name).replace(/[^a-z0-9äöüß_-]+/gi,"-").replace(/^-|-$/g,"")||"Bierrezept";
   doc.save(`${safeName}-Rezept-Brauerei-Hoti.pdf`);
  }catch(err){alert(err.message||"Das PDF konnte nicht erstellt werden.")}finally{if(button){button.disabled=false;button.textContent="PDF-Rezept"}}
