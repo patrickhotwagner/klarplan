@@ -35,9 +35,9 @@ function buildBrewery(){
      <section class="recipe-section"><h3>Rezept und Bierstil</h3><div class="recipe-two"><label>Rezeptname<input name="beerName" required placeholder="z. B. Sommergold"></label><label>Bierstil<input name="beerStyle" required placeholder="z. B. Helles, IPA, Amber Ale"></label><label>Fertige Biermenge (Liter)<input name="finishedVolume" type="number" min="0" step="0.1" placeholder="z. B. 8.5"></label><label>Alkoholgehalt (optional, % vol)<input name="alcohol" type="number" min="0" max="25" step="0.1" placeholder="z. B. 5.2"></label><label>Status<select name="beerStatus"><option value="Geplant">Geplant</option><option value="In Reifung">In Reifung</option><option value="Gebraut">Gebraut</option></select></label></div></section>
      <section class="recipe-section"><h3>Zutaten</h3>
       ${ingredientRows("Malz","malz","Sorte","Menge (g)","1")}
-      <h4>Hopfen</h4><div class="recipe-rows">${Array.from({length:5},(_,i)=>`<div class="recipe-row hopfen-row"><span class="row-index">${i+1}</span><label>Sorte<input data-ingredient="hopfen" data-field="name" placeholder="Hopfensorte"></label><label>Menge (g)<input data-ingredient="hopfen" data-field="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Kochzeit (Min.)<input data-ingredient="hopfen" data-field="time" type="number" min="0" placeholder="Minuten"></label><label>Notiz<input data-ingredient="hopfen" data-field="note" placeholder="Notiz"></label></div>`).join("")}</div>
-      ${ingredientRows("Weitere Zutaten","weitere","Zutat","Menge","1",2)}
-      <h4>Hefe</h4><div class="recipe-row ingredient-row yeast-row"><span class="row-index">1</span><label>Hefe<input data-ingredient="hefe" data-field="name" placeholder="Hefesorte"></label><label>Menge (g)<input data-ingredient="hefe" data-field="amount" type="number" min="0" step="1" placeholder="Gramm"></label></div>
+      <h4>Hopfen</h4><div class="recipe-rows" data-ingredient-rows="hopfen">${hopfenRow(1)}</div><button type="button" class="secondary add-ingredient" data-add-ingredient="hopfen">＋ Hopfen hinzufügen</button>
+      ${ingredientRows("Weitere Zutaten","weitere","Zutat","Menge","1")}
+      <h4>Hefe</h4><div class="recipe-rows" data-ingredient-rows="hefe">${yeastRow(1)}</div><button type="button" class="secondary add-ingredient" data-add-ingredient="hefe">＋ Hefe hinzufügen</button>
      </section>
      <section class="recipe-section"><h3>Im Sudhaus</h3>
       <div class="recipe-two"><label>Einmaischtemperatur (°C)<input name="mashInTemp" type="number" step="0.1" placeholder="z. B. 52"></label><label>Einmaischzeit (Min.)<input name="mashInTime" type="number" min="0" step="1" placeholder="Minuten"></label></div>
@@ -64,15 +64,25 @@ function buildBrewery(){
    </section>
   </div>
  </div>`;
- function ingredientRows(title,kind,nameLabel,amountLabel,step,count=5){
-  return `<h4>${title}</h4><div class="recipe-rows">${Array.from({length:count},(_,i)=>`<div class="recipe-row ingredient-row"><span class="row-index">${i+1}</span><label>${nameLabel}<input data-ingredient="${kind}" data-field="name" placeholder="${nameLabel}"></label><label>${amountLabel}<input data-ingredient="${kind}" data-field="amount" type="number" min="0" step="${step}" placeholder="${amountLabel}"></label></div>`).join("")}</div>`;
+ function ingredientRows(title,kind,nameLabel,amountLabel,step){
+  const addLabel=kind==="malz"?"Malz hinzufügen":"Weitere Zutat hinzufügen";
+  return `<h4>${title}</h4><div class="recipe-rows" data-ingredient-rows="${kind}">${ingredientRow(kind,1,nameLabel,amountLabel,step)}</div><button type="button" class="secondary add-ingredient" data-add-ingredient="${kind}">＋ ${addLabel}</button>`;
  }
+ function ingredientRow(kind,index,nameLabel="Sorte",amountLabel="Menge (g)",step="1"){
+  return `<div class="recipe-row ingredient-row"><span class="row-index">${index}</span><label>${nameLabel}<input data-ingredient="${kind}" data-field="name" placeholder="${nameLabel}"></label><label>${amountLabel}<input data-ingredient="${kind}" data-field="amount" type="number" min="0" step="${step}" placeholder="${amountLabel}"></label></div>`;
+ }
+ function hopfenRow(index){return `<div class="recipe-row hopfen-row"><span class="row-index">${index}</span><label>Sorte<input data-ingredient="hopfen" data-field="name" placeholder="Hopfensorte"></label><label>Menge (g)<input data-ingredient="hopfen" data-field="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Kochzeit (Min.)<input data-ingredient="hopfen" data-field="time" type="number" min="0" placeholder="Minuten"></label><label>Notiz<input data-ingredient="hopfen" data-field="note" placeholder="Notiz"></label></div>`}
+ function yeastRow(index){return ingredientRow("hefe",index,"Hefe","Menge (g)","1")}
+ function addIngredientRow(kind){const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);if(!wrap)return;const index=wrap.querySelectorAll(".recipe-row").length+1;wrap.insertAdjacentHTML("beforeend",kind==="hopfen"?hopfenRow(index):kind==="hefe"?yeastRow(index):ingredientRow(kind,index,kind==="malz"?"Malzsorte":"Zutat",kind==="malz"?"Menge (g)":"Menge","1"));}
+ function resetIngredientRows(){["malz","hopfen","hefe","weitere"].forEach(kind=>{const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);if(wrap){const rows=[...wrap.querySelectorAll(".recipe-row")];rows.slice(1).forEach(row=>row.remove());rows[0]?.querySelectorAll("input").forEach(input=>input.value="");if(rows[0])rows[0].querySelector(".row-index").textContent="1";}})}
+ root.addEventListener("click",e=>{const addButton=e.target.closest("[data-add-ingredient]");if(addButton)addIngredientRow(addButton.dataset.addIngredient)});
  document.querySelectorAll("[data-brew-view]").forEach(b=>b.onclick=()=>{
   if(b.dataset.brewView==="create"){
    const form=$("beer-form");
    if(form.dataset.openingEdit){delete form.dataset.openingEdit;}
    else{
     form.reset();
+    resetIngredientRows();
     delete form.dataset.editBeerId;
     delete form.dataset.hiddenWeitere;
     form.querySelector('[type="submit"]').textContent="Rezept speichern";
@@ -294,11 +304,11 @@ function render(){
   const b=beers.find(x=>String(x.id)===String(e.dataset.editBeer));if(!b)return;
   const recipe=parseRecipe(b);if(!recipe){alert("Dieses ältere Bier enthält keine strukturierten Rezeptdaten zum Bearbeiten.");return}
   const form=$("beer-form"),set=(name,value)=>{if(form.elements[name])form.elements[name].value=value??""};
-  form.reset();form.dataset.hiddenWeitere=JSON.stringify((recipe.ingredients?.weitere||[]).slice(2));set("beerName",b.name);set("beerStyle",b.style);set("alcohol",b.alcohol);
+  form.reset();resetIngredientRows();form.dataset.hiddenWeitere="";set("beerName",b.name);set("beerStyle",b.style);set("alcohol",b.alcohol);
   set("beerStatus",({"Sud geplant":"Geplant","Bier gebraut":"Gebraut","Abgefüllt":"Gebraut","Fertig":"Gebraut"}[b.status]||b.status||"Geplant"));
   set("mashInTemp",recipe.mashInTemp);set("mashInTime",recipe.mashInTime);set("totalBoilTime",recipe.totalBoilTime);set("wortPlato",recipe.wortPlato);set("finishedVolume",recipe.finishedVolume);set("bottlingPlato",recipe.bottlingPlato);set("bottleSugar",recipe.bottleSugar);
   set("bottleDuration",recipe.bottleConditioning?.duration);set("bottleTemp",recipe.bottleConditioning?.temp);set("agingDuration",recipe.aging?.duration);set("agingTemp",recipe.aging?.temp);
-  ["malz","hopfen","hefe","weitere"].forEach(k=>{const rows=[...form.querySelectorAll(`[data-ingredient="${k}"][data-field="name"]`)].map(el=>el.closest(".recipe-row"));(recipe.ingredients?.[k]||[]).slice(0,k==="hefe"?1:k==="weitere"?2:5).forEach((v,i)=>{const row=rows[i];if(!row)return;["name","amount","time","note"].forEach(field=>{const el=row.querySelector(`[data-field="${field}"]`);if(el)el.value=field==="amount"&&k==="malz"?formatAmount(maltAmountInGrams(recipe,v.amount)):(v[field]||"")})})});
+  ["malz","hopfen","hefe","weitere"].forEach(k=>{const values=recipe.ingredients?.[k]||[];const wrap=form.querySelector(`[data-ingredient-rows="${k}"]`);while(wrap&&wrap.querySelectorAll(".recipe-row").length<Math.max(1,values.length))addIngredientRow(k);const rows=[...form.querySelectorAll(`[data-ingredient="${k}"][data-field="name"]`)].map(el=>el.closest(".recipe-row"));values.forEach((v,i)=>{const row=rows[i];if(!row)return;["name","amount","time","note"].forEach(field=>{const el=row.querySelector(`[data-field="${field}"]`);if(el)el.value=field==="amount"&&k==="malz"?formatAmount(maltAmountInGrams(recipe,v.amount)):(v[field]||"")})})});
   (recipe.rests||[]).forEach((v,i)=>{const t=form.querySelectorAll("[data-rest='time']")[i],p=form.querySelectorAll("[data-rest='temp']")[i];if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
   (recipe.boil||[]).forEach((v,i)=>{const row=form.querySelectorAll('[data-ingredient="hopfen"][data-field="name"]')[i]?.closest(".recipe-row");if(row){const time=row.querySelector('[data-field="time"]'),note=row.querySelector('[data-field="note"]');if(time&&!time.value)time.value=v.time||"";if(note&&!note.value)note.value=v.note||""}});
   (recipe.fermentation||[]).forEach((v,i)=>{const n=form.querySelectorAll("[data-ferment='name']")[i],t=form.querySelectorAll("[data-ferment='time']")[i],p=form.querySelectorAll("[data-ferment='temp']")[i];if(n)n.value=v.name||"";if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
