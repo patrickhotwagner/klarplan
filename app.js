@@ -1,6 +1,6 @@
 (()=>{
 const c=window.KLARPLAN_CONFIG||{},ok=c.supabaseUrl&&c.supabaseAnonKey,$=id=>document.getElementById(id);
-let db,user,tasks=[],beers=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=null,editingId=null;
+let db,user,tasks=[],beers=[],ideas=[],daily=[],alcoholEntries=[],alcoholReady=false,alcoholSelectedDate=null,editingId=null,brewFormTools={};
 const msg=(id,s)=>{const el=$(id);if(el)el.textContent=s||""},esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),empty=s=>`<div class="empty">${s}</div>`;
 const today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const req=async p=>{let{data,error}=await p;if(error)throw error;return data};
@@ -22,7 +22,7 @@ function buildBrewery(){
  if(!document.getElementById("klarplan-boil-row-style")){
   const style=document.createElement("style");
   style.id="klarplan-boil-row-style";
-  style.textContent=".ingredient-autocomplete{position:relative;display:flex;width:100%;min-width:0}.ingredient-autocomplete>input{flex:1;min-width:0;width:100%;box-sizing:border-box}.autocomplete-toggle{flex:0 0 34px;padding:0 8px;border:1px solid var(--border,#cbd5e1);border-left:0;border-radius:0 8px 8px 0;background:var(--surface,#fff);color:inherit;cursor:pointer}.ingredient-autocomplete-list{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;max-height:230px;overflow-y:auto;background:var(--surface,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}.autocomplete-option{display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:5px;cursor:pointer}.autocomplete-option:hover,.autocomplete-option:focus{background:var(--surface-hover,#eef2f7)}.autocomplete-empty{padding:9px 10px;color:var(--muted,#64748b);font-size:.9em}.recipe-row.hopfen-row{display:grid;grid-template-columns:28px repeat(4,minmax(0,1fr));align-items:end;gap:10px}.recipe-row.hopfen-row>label{min-width:0}.recipe-row.hopfen-row input{width:100%;box-sizing:border-box}@media(max-width:700px){.recipe-row.hopfen-row{grid-template-columns:24px repeat(2,minmax(0,1fr));gap:6px}.recipe-row.hopfen-row>label{font-size:.82em}}";
+  style.textContent=".ingredient-autocomplete{position:relative;display:flex;width:100%;min-width:0}.ingredient-autocomplete>input{flex:1;min-width:0;width:100%;box-sizing:border-box}.autocomplete-toggle{flex:0 0 34px;padding:0 8px;border:1px solid var(--border,#cbd5e1);border-left:0;border-radius:0 8px 8px 0;background:var(--surface,#fff);color:inherit;cursor:pointer}.ingredient-autocomplete-list{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;max-height:230px;overflow-y:auto;background:var(--surface,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}.autocomplete-option{display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:5px;cursor:pointer}.autocomplete-option:hover,.autocomplete-option:focus{background:var(--surface-hover,#eef2f7)}.autocomplete-empty{padding:9px 10px;color:var(--muted,#64748b);font-size:.9em}.recipe-row.hopfen-row{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));align-items:end;gap:10px}.recipe-row.hopfen-row>label{min-width:0}.recipe-row.hopfen-row input,.recipe-row.hopfen-row select{width:100%;box-sizing:border-box}@media(max-width:700px){.recipe-row.hopfen-row{grid-template-columns:24px repeat(2,minmax(0,1fr));gap:6px}.recipe-row.hopfen-row>label{font-size:.82em}}";
   document.head.appendChild(style);
  }
  root.innerHTML=`<div class="brewery-layout">
@@ -40,7 +40,7 @@ function buildBrewery(){
      <section class="recipe-section"><h3>Zutaten</h3>
       ${ingredientRows("Malz","malz","Sorte","Menge (g)","1")}
       <h4>Hopfen</h4><div class="recipe-rows" data-ingredient-rows="hopfen">${hopfenRow(1)}</div><button type="button" class="secondary add-ingredient" data-add-ingredient="hopfen">＋ Hopfen hinzufügen</button>
-      ${ingredientRows("Weitere Zutaten","weitere","Zutat","Menge","1")}
+      ${ingredientRows("Weitere Zutaten","weitere","Zutat","Menge (g)","1")}
       <h4>Hefe</h4><div class="recipe-rows" data-ingredient-rows="hefe">${yeastRow(1)}</div><button type="button" class="secondary add-ingredient" data-add-ingredient="hefe">＋ Hefe hinzufügen</button>
      </section>
      <section class="recipe-section"><h3>Im Sudhaus</h3>
@@ -74,14 +74,25 @@ function buildBrewery(){
   const nameField=kind==="malz"||kind==="hefe"?autocompleteInput(kind,nameLabel):`<input data-ingredient="${kind}" data-field="name" placeholder="${nameLabel}">`;
   return `<div class="recipe-row ingredient-row"><span class="row-index">${index}</span>${manufacturer}<label>${nameLabel}${nameField}</label><label>${amountLabel}<input data-ingredient="${kind}" data-field="amount" type="number" min="0" step="${step}" placeholder="${amountLabel}"></label></div>`;
  }
- function hopfenRow(index){return `<div class="recipe-row hopfen-row"><span class="row-index">${index}</span><label>Sorte${autocompleteInput("hopfen","Hopfensorte")}</label><label>Menge (g)<input data-ingredient="hopfen" data-field="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Kochzeit (Min.)<input data-ingredient="hopfen" data-field="time" type="number" min="0" placeholder="Minuten"></label><label>Notiz<input data-ingredient="hopfen" data-field="note" placeholder="Notiz"></label></div>`}
+ function hopfenRow(index){return `<div class="recipe-row hopfen-row"><span class="row-index">${index}</span><label>Sorte${autocompleteInput("hopfen","Hopfensorte")}</label><label>Menge (g)<input data-ingredient="hopfen" data-field="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Verwendung<select data-ingredient="hopfen" data-field="use"><option value="Kochen">Kochen</option><option value="Whirlpool">Whirlpool</option><option value="Stopfen">Stopfen</option></select></label><label class="hopfen-time-field">Kochzeit (Min.)<input data-ingredient="hopfen" data-field="time" type="number" min="0" placeholder="Minuten"></label><label>Notiz<input data-ingredient="hopfen" data-field="note" placeholder="Notiz"></label></div>`}
  function autocompleteOptions(input){const kind=input.dataset.autocomplete;if(kind==="malz")return maltOptions;if(kind==="hopfen")return hopOptions;const maker=input.closest(".recipe-row")?.querySelector('[data-field="manufacturer"]')?.value;return maker?(yeastOptions[maker]||[]):[]}
  function showAutocomplete(input,forceAll=false){const wrap=input.closest(".ingredient-autocomplete"),list=wrap?.querySelector(".ingredient-autocomplete-list");if(!list)return;const all=autocompleteOptions(input);if(input.dataset.autocomplete==="hefe"&&!all.length){list.innerHTML='<div class="autocomplete-empty">Bitte zuerst Hersteller wählen</div>';list.hidden=false;return;}const q=forceAll?"":input.value.trim().toLocaleLowerCase("de-CH"),matches=all.filter(x=>x.toLocaleLowerCase("de-CH").includes(q));list.innerHTML=matches.length?matches.map(x=>`<button type="button" class="autocomplete-option" data-autocomplete-value="${esc(x)}">${esc(x)}</button>`).join(""):'<div class="autocomplete-empty">Keine passenden Einträge</div>';list.hidden=false;}
  function closeAutocomplete(except){root.querySelectorAll(".ingredient-autocomplete-list").forEach(list=>{if(list!==except)list.hidden=true})}
- function yeastRow(index){return ingredientRow("hefe",index,"Hefesorte","Menge (g)","1")}
- function addIngredientRow(kind){const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);if(!wrap)return;const index=wrap.querySelectorAll(".recipe-row").length+1;wrap.insertAdjacentHTML("beforeend",kind==="hopfen"?hopfenRow(index):kind==="hefe"?yeastRow(index):ingredientRow(kind,index,kind==="malz"?"Malzsorte":"Zutat",kind==="malz"?"Menge (g)":"Menge","1"));}
- function resetIngredientRows(){["malz","hopfen","hefe","weitere"].forEach(kind=>{const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);if(wrap){const rows=[...wrap.querySelectorAll(".recipe-row")];rows.slice(1).forEach(row=>row.remove());rows[0]?.querySelectorAll("input").forEach(input=>input.value="");if(rows[0])rows[0].querySelector(".row-index").textContent="1";}})}
- root.addEventListener("change",e=>{const maker=e.target.closest('[data-ingredient="hefe"][data-field="manufacturer"]');if(maker){const row=maker.closest(".recipe-row"),name=row.querySelector('[data-field="name"]');name.value="";const list=row.querySelector(".ingredient-autocomplete-list");if(list)list.hidden=true;}});
+ function yeastRow(index){return ingredientRow("hefe",index,"Hefesorte","Anzahl Pack","1")}
+ function addIngredientRow(kind){const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);if(!wrap)return;const index=wrap.querySelectorAll(".recipe-row").length+1;wrap.insertAdjacentHTML("beforeend",kind==="hopfen"?hopfenRow(index):kind==="hefe"?yeastRow(index):ingredientRow(kind,index,kind==="malz"?"Malzsorte":"Zutat","Menge (g)","1"));if(kind==="hopfen")updateHopfenRow(wrap.lastElementChild);}
+ function updateHopfenRow(row){const use=row?.querySelector('[data-ingredient="hopfen"][data-field="use"]')?.value||"Kochen",field=row?.querySelector(".hopfen-time-field"),time=row?.querySelector('[data-ingredient="hopfen"][data-field="time"]');if(field)field.hidden=use!=="Kochen";if(time&&use!=="Kochen")time.value="";}
+ function resetIngredientRows(){
+  ["malz","hopfen","hefe","weitere"].forEach(kind=>{
+   const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);
+   if(!wrap)return;
+   const rows=[...wrap.querySelectorAll(".recipe-row")];
+   rows.slice(1).forEach(row=>row.remove());
+   rows[0]?.querySelectorAll("input,select,textarea").forEach(input=>{input.value=input.tagName==="SELECT"?(input.querySelector("option")?.value||""):""});
+   if(rows[0]){rows[0].querySelector(".row-index").textContent="1";if(kind==="hopfen")updateHopfenRow(rows[0]);}
+  });
+ }
+ brewFormTools={resetIngredientRows,addIngredientRow,updateHopfenRow};
+ root.addEventListener("change",e=>{const maker=e.target.closest('[data-ingredient="hefe"][data-field="manufacturer"]');if(maker){const row=maker.closest(".recipe-row"),name=row.querySelector('[data-field="name"]');name.value="";const list=row.querySelector(".ingredient-autocomplete-list");if(list)list.hidden=true;}const use=e.target.closest('[data-ingredient="hopfen"][data-field="use"]');if(use)updateHopfenRow(use.closest(".recipe-row"));});
  root.addEventListener("input",e=>{const input=e.target.closest("input[data-autocomplete]");if(input){closeAutocomplete(input.closest(".ingredient-autocomplete-list"));showAutocomplete(input);}});
  root.addEventListener("focusin",e=>{const input=e.target.closest("input[data-autocomplete]");if(input){closeAutocomplete(input.closest(".ingredient-autocomplete-list"));showAutocomplete(input);}});
  root.addEventListener("click",e=>{const toggle=e.target.closest(".autocomplete-toggle");if(toggle){const wrap=toggle.closest(".ingredient-autocomplete"),input=wrap.querySelector("input[data-autocomplete]"),list=wrap.querySelector(".ingredient-autocomplete-list");if(list.hidden){closeAutocomplete(list);showAutocomplete(input,true)}else list.hidden=true;return;}
@@ -132,18 +143,18 @@ function buildBrewery(){
    const editId=f.dataset.editBeerId;
    if(editId){await req(db.from("kp_beers").update(payload).eq("id",editId));delete f.dataset.editBeerId;delete f.dataset.hiddenWeitere;f.querySelector('[type="submit"]').textContent="Rezept speichern";msg("brew-message","Rezept aktualisiert.");}
    else{await add("kp_beers",payload);delete f.dataset.hiddenWeitere;msg("brew-message","Rezept gespeichert.");}
-   f.reset();await load();
+   f.reset();resetIngredientRows();await load();
    document.querySelector(`[data-brew-view="${payload.status==="Geplant"?"planned":payload.status==="In Reifung"?"aging":"brewed"}"]`).click();
   }catch(x){msg("brew-message",x.message)}
  };
 }
-function parseRecipe(b){try{const x=JSON.parse(b.notes||"");return x&&x.recipe===true?x:null}catch(_){return null}}
+function parseRecipe(b){try{let x=b?.notes;if(typeof x==="string"){if(!x.trim())return null;x=JSON.parse(x)}if(!x||typeof x!=="object")return null;if(x.recipe===true)return x;if(x.ingredients&&typeof x.ingredients==="object")return {...x,recipe:true};if(b?.recipe&&typeof b.recipe==="object")return {...b.recipe,recipe:true};return null}catch(_){return null}}
 function maltAmountInGrams(recipe,amount){const n=Number(amount);if(!Number.isFinite(n))return amount??"";return recipe?.maltUnit==="g"?n:n*1000}
 function formatAmount(value){const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(3))):String(value??"")} 
 function beerCard(b){
  const recipe=parseRecipe(b),next=b.status==="Geplant"?"In Reifung":b.status==="In Reifung"?"Gebraut":null;
  let details=recipe?`<details class="recipe-details"><summary>Rezeptdetails anzeigen</summary>
-  <div class="recipe-detail-grid"><div><b>Zutaten</b><p>${Object.entries(recipe.ingredients||{}).map(([k,arr])=>`${esc(k)}: ${(arr||[]).map(x=>`${esc(x.name)} ${esc(k==="malz"?formatAmount(maltAmountInGrams(recipe,x.amount)):x.amount)}${k==="malz"?" g":""}`).join(", ")||"–"}`).join("<br>")}</p></div>
+  <div class="recipe-detail-grid"><div><b>Zutaten</b><p>${Object.entries(recipe.ingredients||{}).map(([k,arr])=>`${esc(k)}: ${(arr||[]).map(x=>`${esc(x.name)} ${esc(k==="malz"?formatAmount(maltAmountInGrams(recipe,x.amount)):x.amount)}${x.amount?(k==="hefe"?" Pack":(k==="malz"||k==="weitere"||k==="hopfen")?" g":""):""}${k==="hopfen"&&x.use?` (${esc(x.use)})`:""}`).join(", ")||"–"}`).join("<br>")}</p></div>
   <div><b>Sudhaus</b><p>Einmaischen: ${esc(recipe.mashInTemp||"–")} °C / ${esc(recipe.mashInTime||"–")} min · Gesamte Hopfenkochzeit: ${esc(recipe.totalBoilTime||"–")} min · Anstellwürze: ${esc(recipe.wortPlato||"–")} °P<br>Fertige Biermenge: ${recipe.finishedVolume?esc(recipe.finishedVolume)+" Liter":"–"}</p></div>
   <div><b>Gärung und Reifung</b><p>Flaschengärung: ${esc(recipe.bottleConditioning?.duration||"–")} / ${esc(recipe.bottleConditioning?.temp||"–")} °C<br>Reifung: ${esc(recipe.aging?.duration||"–")} / ${esc(recipe.aging?.temp||"–")} °C</p></div></div></details>`:b.notes?`<p>${esc(b.notes)}</p>`:"";
  return `<article class="item beer-item"><div class="item-main"><b>${esc(b.name)}</b><div class="meta">${esc(b.style)} ${b.alcohol?`· ${esc(b.alcohol)}% vol`:""} ${recipe?.finishedVolume?`· ${esc(recipe.finishedVolume)} l fertig`:""}</div>${details}</div><div class="beer-actions"><button type="button" class="secondary" data-edit-beer="${b.id}">Bearbeiten</button><button type="button" class="secondary" data-export-beer="${b.id}">PDF-Rezept</button>${next?`<button type="button" class="secondary" data-beer-next="${b.id}">${next==="In Reifung"?"Als in Reifung markieren":"Als gebraut markieren"}</button>`:""}<button type="button" class="secondary" data-del-beer="${b.id}">Löschen</button></div></article>`;
@@ -199,12 +210,12 @@ async function exportBeerPDF(beer){
   const malts=(recipe.ingredients?.malz||[]).filter(v=>clean(v.name)||clean(v.amount)).slice(0,5);
   const hops=sumByHop(recipe.ingredients?.hopfen).slice(0,5);
   const rests=(recipe.rests||[]).filter(v=>clean(v.name)||clean(v.time)||clean(v.temp)).slice(0,5);
-  const boil=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.name)||clean(v.amount)||clean(v.time)).slice(0,5);
+  const boil=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.name)||clean(v.amount)||clean(v.time)||clean(v.use)).slice(0,5);
   const fermentation=(recipe.fermentation||[]).filter(v=>clean(v.name)||clean(v.time)||clean(v.temp)).slice(0,5);
   // Rezeptname, Bierstil und Hefe.
   center(beer.name,45,500,374,12);
   center(beer.style,205,325,425,9);
-  const yeasts=(recipe.ingredients?.hefe||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||""}${v.amount?` ${v.amount} g`:""}`.trim()).join(" · ");
+  const yeasts=(recipe.ingredients?.hefe||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||""}${v.amount?` ${v.amount} Pack`:""}`.trim()).join(" · ");
   center(yeasts,560,975,412,8.5);
   // Malze: nur vorhandene Sorten, Mengen in Gramm.
   hideRows(43,438,560,malts.length,5,30);
@@ -248,7 +259,9 @@ async function exportBeerPDF(beer){
    const y=boilRows[i]+7;
    centerS(v.name,735,975,y,8.0);
    centerS(v.amount?`${formatAmount(v.amount)} g`:'',1001,1117,y,8.0);
-   centerS(v.time,1136,1307,y,8.0);
+   const use=clean(v.use||"Kochen");
+   const boilLabel=use==="Whirlpool"?"Whirlpool":use==="Stopfen"?"stopfen":clean(v.time);
+   centerS(boilLabel,1136,1307,y,8.0);
   });
   // Gärung: nur tatsächlich befüllte Schritte anzeigen.
   const durationDays=value=>{const text=clean(value).toLocaleLowerCase('de-CH');if(!text)return '';const match=text.match(/[0-9]+(?:[.,][0-9]+)?/);if(!match)return text;let n=Number(match[0].replace(',','.'));if(/wochen|woche|weeks|week/.test(text))n*=7;else if(/monate|monat|months|month/.test(text))n*=30;else if(/jahre|jahr|years|year/.test(text))n*=365;return formatAmount(n)};
@@ -270,7 +283,7 @@ async function exportBeerPDF(beer){
   centerS(durationDays(recipe.aging?.duration),1170,1268,653,8.2);
   // Notizen / Tipps: vier Zeilen im durchgehenden Feld am Seitenende.
   const hopNotes=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.note)).map(v=>`${v.name||'Hopfen'}: ${v.note}`).join(' · ');
-  const otherIngredients=(recipe.ingredients?.weitere||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||'Zutat'} ${v.amount||''}`.trim()).join(' · ');
+  const otherIngredients=(recipe.ingredients?.weitere||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||'Zutat'} ${v.amount?`${v.amount} g`:''}`.trim()).join(' · ');
   const noteLines=[
    [`Status: ${beer.status||'Geplant'}`,`Einmaischen: ${recipe.mashInTemp||'–'} °C / ${recipe.mashInTime||'–'} min`].join('  ·  '),
    [`Hopfenkochzeit: ${recipe.totalBoilTime||'–'} min`,`Anstellwürze: ${recipe.wortPlato||'–'} °P`,`Fertige Biermenge: ${recipe.finishedVolume||'–'} Liter`].join('  ·  '),
@@ -340,16 +353,19 @@ function render(){
   const b=beers.find(x=>String(x.id)===String(e.dataset.editBeer));if(!b)return;
   const recipe=parseRecipe(b);if(!recipe){alert("Dieses ältere Bier enthält keine strukturierten Rezeptdaten zum Bearbeiten.");return}
   const form=$("beer-form"),set=(name,value)=>{if(form.elements[name])form.elements[name].value=value??""};
-  form.reset();resetIngredientRows();form.dataset.hiddenWeitere="";set("beerName",b.name);set("beerStyle",b.style);set("alcohol",b.alcohol);
+  form.reset();brewFormTools.resetIngredientRows();delete form.dataset.hiddenWeitere;set("beerName",b.name);set("beerStyle",b.style);set("alcohol",b.alcohol);
   set("beerStatus",({"Sud geplant":"Geplant","Bier gebraut":"Gebraut","Abgefüllt":"Gebraut","Fertig":"Gebraut"}[b.status]||b.status||"Geplant"));
   set("mashInTemp",recipe.mashInTemp);set("mashInTime",recipe.mashInTime);set("totalBoilTime",recipe.totalBoilTime);set("wortPlato",recipe.wortPlato);set("finishedVolume",recipe.finishedVolume);set("bottlingPlato",recipe.bottlingPlato);set("bottleSugar",recipe.bottleSugar);
   set("bottleDuration",recipe.bottleConditioning?.duration);set("bottleTemp",recipe.bottleConditioning?.temp);set("agingDuration",recipe.aging?.duration);set("agingTemp",recipe.aging?.temp);
-  ["malz","hopfen","hefe","weitere"].forEach(k=>{const values=recipe.ingredients?.[k]||[];const wrap=form.querySelector(`[data-ingredient-rows="${k}"]`);while(wrap&&wrap.querySelectorAll(".recipe-row").length<Math.max(1,values.length))addIngredientRow(k);const rows=[...form.querySelectorAll(`[data-ingredient="${k}"][data-field="name"]`)].map(el=>el.closest(".recipe-row"));values.forEach((v,i)=>{const row=rows[i];if(!row)return;["name","amount","time","note","manufacturer"].forEach(field=>{const el=row.querySelector(`[data-field="${field}"]`);if(el)el.value=field==="amount"&&k==="malz"?formatAmount(maltAmountInGrams(recipe,v.amount)):(v[field]||"")})})});
+  ["malz","hopfen","hefe","weitere"].forEach(k=>{const values=recipe.ingredients?.[k]||[];const wrap=form.querySelector(`[data-ingredient-rows="${k}"]`);while(wrap&&wrap.querySelectorAll(".recipe-row").length<Math.max(1,values.length))brewFormTools.addIngredientRow(k);const rows=[...form.querySelectorAll(`[data-ingredient="${k}"][data-field="name"]`)].map(el=>el.closest(".recipe-row"));values.forEach((v,i)=>{const row=rows[i];if(!row)return;const manufacturer=row.querySelector('[data-field="manufacturer"]');if(manufacturer)manufacturer.value=v.manufacturer||"";["name","amount","use","time","note"].forEach(field=>{const el=row.querySelector(`[data-field="${field}"]`);if(el){let value=v[field]??"";if(field==="amount"&&k==="malz")value=formatAmount(maltAmountInGrams(recipe,v.amount));if(field==="use"&&!value)value="Kochen";el.value=value;}});if(k==="hopfen")brewFormTools.updateHopfenRow(row);})});
   (recipe.rests||[]).forEach((v,i)=>{const t=form.querySelectorAll("[data-rest='time']")[i],p=form.querySelectorAll("[data-rest='temp']")[i];if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
-  (recipe.boil||[]).forEach((v,i)=>{const row=form.querySelectorAll('[data-ingredient="hopfen"][data-field="name"]')[i]?.closest(".recipe-row");if(row){const time=row.querySelector('[data-field="time"]'),note=row.querySelector('[data-field="note"]');if(time&&!time.value)time.value=v.time||"";if(note&&!note.value)note.value=v.note||""}});
+  (recipe.boil||[]).forEach((v,i)=>{const row=form.querySelectorAll('[data-ingredient="hopfen"][data-field="name"]')[i]?.closest(".recipe-row");if(row){const time=row.querySelector('[data-field="time"]'),note=row.querySelector('[data-field="note"]'),use=row.querySelector('[data-field="use"]');if(use&&v.use)use.value=v.use;if(time&&!time.value)time.value=v.time||"";if(note&&!note.value)note.value=v.note||"";brewFormTools.updateHopfenRow(row)}});
   (recipe.fermentation||[]).forEach((v,i)=>{const n=form.querySelectorAll("[data-ferment='name']")[i],t=form.querySelectorAll("[data-ferment='time']")[i],p=form.querySelectorAll("[data-ferment='temp']")[i];if(n)n.value=v.name||"";if(t)t.value=v.time||"";if(p)p.value=v.temp||""});
   form.dataset.editBeerId=b.id;form.querySelector('[type="submit"]').textContent="Änderungen speichern";
-  msg("brew-message","Du bearbeitest jetzt dieses Rezept.");form.dataset.openingEdit="1";document.querySelector('[data-brew-view="create"]').click();form.scrollIntoView({behavior:"smooth",block:"start"});
+  msg("brew-message","Du bearbeitest jetzt dieses Rezept.");
+  document.querySelectorAll("[data-brew-view]").forEach(nav=>nav.classList.toggle("active",nav.dataset.brewView==="create"));
+  document.querySelectorAll(".brew-panel").forEach(panel=>panel.hidden=panel.id!=="brew-panel-create");
+  form.scrollIntoView({behavior:"smooth",block:"start"});
  });
 
  document.querySelectorAll("[data-export-beer]").forEach(e=>e.onclick=()=>{const b=beers.find(x=>String(x.id)===String(e.dataset.exportBeer));if(b)exportBeerPDF(b)});
