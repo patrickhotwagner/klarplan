@@ -22,7 +22,7 @@ function buildBrewery(){
  if(!document.getElementById("klarplan-boil-row-style")){
   const style=document.createElement("style");
   style.id="klarplan-boil-row-style";
-  style.textContent=".ingredient-autocomplete{position:relative;display:flex;width:100%;min-width:0}.ingredient-autocomplete>input{flex:1;min-width:0;width:100%;box-sizing:border-box}.autocomplete-toggle{flex:0 0 34px;padding:0 8px;border:1px solid var(--border,#cbd5e1);border-left:0;border-radius:0 8px 8px 0;background:var(--surface,#fff);color:inherit;cursor:pointer}.ingredient-autocomplete-list{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;max-height:230px;overflow-y:auto;background:var(--surface,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}.autocomplete-option{display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:5px;cursor:pointer}.autocomplete-option:hover,.autocomplete-option:focus{background:var(--surface-hover,#eef2f7)}.autocomplete-empty{padding:9px 10px;color:var(--muted,#64748b);font-size:.9em}.recipe-row.hopfen-row{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));align-items:end;gap:10px}.recipe-row.hopfen-row>label{min-width:0}.recipe-row.hopfen-row input,.recipe-row.hopfen-row select{width:100%;box-sizing:border-box}@media(max-width:700px){.recipe-row.hopfen-row{grid-template-columns:24px repeat(2,minmax(0,1fr));gap:6px}.recipe-row.hopfen-row>label{font-size:.82em}}";
+  style.textContent=".ingredient-autocomplete{position:relative;display:flex;width:100%;min-width:0}.ingredient-autocomplete>input{flex:1;min-width:0;width:100%;box-sizing:border-box}.recipe-row[data-inventory-row]{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(130px,.45fr) auto;gap:10px;align-items:end;margin:8px 0}.recipe-row[data-inventory-row='hefe']{grid-template-columns:28px minmax(140px,.65fr) minmax(0,1fr) minmax(130px,.45fr) auto}.recipe-row[data-inventory-row] label{min-width:0}.recipe-row[data-inventory-row] input,.recipe-row[data-inventory-row] select{width:100%;box-sizing:border-box}.inventory-entry-group{padding:12px 0;border-bottom:1px solid var(--border,#ddd)}@media(max-width:700px){.recipe-row[data-inventory-row],.recipe-row[data-inventory-row='hefe']{grid-template-columns:24px minmax(0,1fr);gap:7px}.recipe-row[data-inventory-row]>label{grid-column:2}.recipe-row[data-inventory-row]>button{grid-column:2;justify-self:start}}.autocomplete-toggle{flex:0 0 34px;padding:0 8px;border:1px solid var(--border,#cbd5e1);border-left:0;border-radius:0 8px 8px 0;background:var(--surface,#fff);color:inherit;cursor:pointer}.ingredient-autocomplete-list{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;max-height:230px;overflow-y:auto;background:var(--surface,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;box-shadow:0 8px 24px #0002;padding:4px}.autocomplete-option{display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:5px;cursor:pointer}.autocomplete-option:hover,.autocomplete-option:focus{background:var(--surface-hover,#eef2f7)}.autocomplete-empty{padding:9px 10px;color:var(--muted,#64748b);font-size:.9em}.recipe-row.hopfen-row{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));align-items:end;gap:10px}.recipe-row.hopfen-row>label{min-width:0}.recipe-row.hopfen-row input,.recipe-row.hopfen-row select{width:100%;box-sizing:border-box}@media(max-width:700px){.recipe-row.hopfen-row{grid-template-columns:24px repeat(2,minmax(0,1fr));gap:6px}.recipe-row.hopfen-row>label{font-size:.82em}}";
   document.head.appendChild(style);
  }
  root.innerHTML=`<div class="brewery-layout">
@@ -64,14 +64,26 @@ function buildBrewery(){
    <section class="brew-panel" id="brew-panel-brewed" hidden><div class="eyebrow">BRAUEREI</div><h2>Bier gebraut</h2><div id="beer-list-brewed" class="stack"></div>
    </section>
    <section class="brew-panel" id="brew-panel-inventory" hidden><div class="eyebrow">BRAUEREI</div><h2>Lagerbestand</h2><p class="muted small">Vorhandener Bestand wird mit dem Bedarf aus allen offenen Rezepten verglichen.</p>
-    <form id="inventory-form" class="recipe-section"><h3>Bestand erfassen</h3><div class="recipe-two"><label>Bereich<select id="inventory-category"><option value="malz">Malz</option><option value="hopfen">Hopfen</option><option value="hefe">Hefe</option><option value="weitere">Weitere Zutaten</option></select></label><label>Name<div id="inventory-name-wrap"><select id="inventory-name" required></select></div></label><label id="inventory-maker-wrap" hidden>Hersteller<select id="inventory-maker"><option value="Lallemand">Lallemand</option><option value="Mangrove Jacks">Mangrove Jacks</option><option value="SafAle">SafAle</option></select></label><label>Menge <span id="inventory-unit-label">(g)</span><input id="inventory-amount" type="number" min="0" step="0.1" required></label></div><button type="submit">Bestand speichern</button><span class="message" id="inventory-message"></span></form>
+    <form id="inventory-form" class="recipe-section"><h3>Bestand erfassen</h3><p class="muted small">Jede Zutat einzeln erfassen. Die Namen werden wie beim Rezept während der Eingabe vorgeschlagen.</p>
+     <div class="inventory-entry-group"><h4>Malz</h4><div class="recipe-rows" data-inventory-rows="malz"></div><button type="button" class="secondary" data-inventory-add="malz">＋ Malz hinzufügen</button></div>
+     <div class="inventory-entry-group"><h4>Hopfen</h4><div class="recipe-rows" data-inventory-rows="hopfen"></div><button type="button" class="secondary" data-inventory-add="hopfen">＋ Hopfen hinzufügen</button></div>
+     <div class="inventory-entry-group"><h4>Hefe</h4><div class="recipe-rows" data-inventory-rows="hefe"></div><button type="button" class="secondary" data-inventory-add="hefe">＋ Hefe hinzufügen</button></div>
+     <div class="inventory-entry-group"><h4>Weitere Zutaten</h4><div class="recipe-rows" data-inventory-rows="weitere"></div><button type="button" class="secondary" data-inventory-add="weitere">＋ Weitere Zutat hinzufügen</button></div>
+     <button type="submit">Alle Bestände speichern</button><span class="message" id="inventory-message"></span></form>
     <div id="inventory-table-wrap"></div>
    </section>
   </div>
  </div>`;
- const fillInventoryNames=()=>{const kind=$("inventory-category").value,maker=$("inventory-maker").value,sel=$("inventory-name");let opts=kind==="malz"?maltOptions:kind==="hopfen"?hopOptions:kind==="hefe"?(yeastOptions[maker]||[]):[];if(kind==="weitere"){$("inventory-name-wrap").innerHTML='<input id="inventory-name" required placeholder="Zutat eingeben">';}else{$("inventory-name-wrap").innerHTML='<select id="inventory-name" required></select>';const s=$("inventory-name");s.innerHTML='<option value="">Bitte wählen</option>'+opts.map(v=>`<option>${esc(v)}</option>`).join("");}};
+ const inventoryIngredientRow=(kind,index)=>{
+  const maker=kind==="hefe"?`<label>Hersteller<select data-inventory-field="manufacturer"><option value="">Bitte wählen</option><option>Lallemand</option><option>Mangrove Jacks</option><option>SafAle</option></select></label>`:"";
+  const name=kind==="malz"||kind==="hopfen"||kind==="hefe"?`<div class="ingredient-autocomplete"><input data-inventory-autocomplete="${kind}" data-inventory-field="name" placeholder="${kind==="malz"?"Malzsorte":kind==="hopfen"?"Hopfensorte":"Hefesorte"}" autocomplete="off"><button type="button" class="autocomplete-toggle" aria-label="Vorschläge anzeigen">▾</button><div class="ingredient-autocomplete-list" hidden></div></div>`:`<input data-inventory-field="name" placeholder="Zutat" autocomplete="off">`;
+  return `<div class="recipe-row ingredient-row" data-inventory-row="${kind}"><span class="row-index">${index}</span>${maker}<label>${kind==="malz"?"Malzsorte":kind==="hopfen"?"Hopfensorte":kind==="hefe"?"Hefesorte":"Zutat"}${name}</label><label>${kind==="hefe"?"Anzahl Pack":"Menge (g)"}<input data-inventory-field="amount" type="number" min="0" step="0.1" placeholder="${kind==="hefe"?"Pack":"Gramm"}"></label><button type="button" class="secondary" data-inventory-remove aria-label="Zeile entfernen">Entfernen</button></div>`;
+ };
+ const addInventoryRow=kind=>{const wrap=$(`[data-inventory-rows="${kind}"]`);if(!wrap)return;wrap.insertAdjacentHTML("beforeend",inventoryIngredientRow(kind,wrap.children.length+1));};
+ ["malz","hopfen","hefe","weitere"].forEach(addInventoryRow);
  const renderInventoryTable=()=>{if(!$("inventory-table-wrap"))return;if(!inventoryReady){$("inventory-table-wrap").innerHTML='<p class="message">Die Tabelle kp_inventory fehlt noch. Bitte zuerst die beiliegende SQL-Datei im Supabase SQL Editor ausführen.</p>';return;}const planned=new Map();const addNeed=(cat,name,amount)=>{if(!name||!Number.isFinite(Number(amount))||Number(amount)<=0)return;const key=cat+"|"+name.trim().toLocaleLowerCase("de-CH");const old=planned.get(key)||{category:cat,name:name.trim(),amount:0};old.amount+=Number(amount);planned.set(key,old)};beers.filter(b=>!(["Gebraut","Abgefüllt","Fertig"].includes(b.status))).forEach(b=>{const r=parseRecipe(b);if(!r)return;for(const cat of ["malz","hopfen","hefe","weitere"])(r.ingredients?.[cat]||[]).forEach(v=>{const amount=cat==="malz"?maltAmountInGrams(r,v.amount):Number(v.amount);addNeed(cat,v.name,amount)})});const keys=new Set([...inventory.map(x=>x.category+"|"+x.name.trim().toLocaleLowerCase("de-CH")),...planned.keys()]);const rows=[...keys].map(key=>{const st=inventory.filter(x=>x.category+"|"+x.name.trim().toLocaleLowerCase("de-CH")===key).reduce((n,x)=>n+Number(x.amount||0),0),pl=planned.get(key),cat=pl?.category||key.split("|")[0],name=pl?.name||inventory.find(x=>x.category+"|"+x.name.trim().toLocaleLowerCase("de-CH")===key)?.name||"",need=pl?.amount||0,unit=cat==="hefe"?"Pack":"g";return {cat,name,st,need,diff:st-need,unit}}).sort((a,b)=>["malz","hopfen","hefe","weitere"].indexOf(a.cat)-["malz","hopfen","hefe","weitere"].indexOf(b.cat)||a.name.localeCompare(b.name,"de-CH"));$("inventory-table-wrap").innerHTML=rows.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>Bereich</th><th>Name</th><th>Bestand</th><th>Geplant benötigt</th><th>Differenz</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${({malz:"Malz",hopfen:"Hopfen",hefe:"Hefe",weitere:"Weitere Zutaten"})[x.cat]}</td><td>${esc(x.name)}</td><td>${x.st.toLocaleString("de-CH")} ${x.unit}</td><td>${x.need.toLocaleString("de-CH",{maximumFractionDigits:1})} ${x.unit}</td><td><strong>${(x.diff<0?"−":"")+Math.abs(x.diff).toLocaleString("de-CH",{maximumFractionDigits:1})} ${x.unit}</strong></td><td><button type="button" class="secondary" data-inventory-delete="${esc(x.cat)}|${esc(x.name)}">Entfernen</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Noch kein Lagerbestand und kein Bedarf aus offenen Rezepten vorhanden.</div>';$("inventory-table-wrap").querySelectorAll("[data-inventory-delete]").forEach(btn=>btn.onclick=async()=>{const [cat,name]=btn.dataset.inventoryDelete.split("|");if(!confirm(`${name} aus dem Lagerbestand entfernen?`))return;try{await req(db.from("kp_inventory").delete().eq("user_id",user.id).eq("category",cat).eq("name",name));await load()}catch(e){msg("inventory-message",e.message)}})};
- inventoryRender=renderInventoryTable;fillInventoryNames();$("inventory-category").onchange=()=>{const c=$("inventory-category").value;$("inventory-maker-wrap").hidden=c!=="hefe";$("inventory-unit-label").textContent=c==="hefe"?"(Pack)":"(g)";fillInventoryNames()};$("inventory-maker").onchange=fillInventoryNames;$("inventory-form").onsubmit=async e=>{e.preventDefault();const category=$("inventory-category").value,name=$("inventory-name").value.trim(),amount=Number($("inventory-amount").value);if(!name||!Number.isFinite(amount)||amount<0)return;try{const maker=category==="hefe"?$("inventory-maker").value:null;const {error}=await db.from("kp_inventory").upsert({user_id:user.id,category,name,manufacturer:maker,amount,unit:category==="hefe"?"Pack":"g"},{onConflict:"user_id,category,name"});if(error)throw error;$("inventory-amount").value="";await load();msg("inventory-message","Lagerbestand gespeichert.")}catch(x){msg("inventory-message",x.message)}};
+ inventoryRender=renderInventoryTable;
+ $("inventory-form").onsubmit=async e=>{e.preventDefault();const rows=[...$("inventory-form").querySelectorAll("[data-inventory-row]")].map(row=>({category:row.dataset.inventoryRow,name:row.querySelector('[data-inventory-field="name"]')?.value.trim()||"",amount:Number(row.querySelector('[data-inventory-field="amount"]')?.value),manufacturer:row.querySelector('[data-inventory-field="manufacturer"]')?.value||null})).filter(x=>x.name&&Number.isFinite(x.amount)&&x.amount>=0);if(!rows.length){msg("inventory-message","Bitte mindestens eine Zutat mit Menge erfassen.");return}try{for(const row of rows){const {error}=await db.from("kp_inventory").upsert({user_id:user.id,category:row.category,name:row.name,manufacturer:row.manufacturer,amount:row.amount,unit:row.category==="hefe"?"Pack":"g"},{onConflict:"user_id,category,name"});if(error)throw error}await load();["malz","hopfen","hefe","weitere"].forEach(k=>{$(`[data-inventory-rows="${k}"]`).innerHTML="";addInventoryRow(k)});msg("inventory-message","Lagerbestände gespeichert.")}catch(x){msg("inventory-message",x.message)}};
  function ingredientRows(title,kind,nameLabel,amountLabel,step){
   const addLabel=kind==="malz"?"Malz hinzufügen":"Weitere Zutat hinzufügen";
   return `<h4>${title}</h4><div class="recipe-rows" data-ingredient-rows="${kind}">${ingredientRow(kind,1,nameLabel,amountLabel,step)}</div><button type="button" class="secondary add-ingredient" data-add-ingredient="${kind}">＋ ${addLabel}</button>`;
@@ -83,8 +95,8 @@ function buildBrewery(){
   return `<div class="recipe-row ingredient-row"><span class="row-index">${index}</span>${manufacturer}<label>${nameLabel}${nameField}</label><label>${amountLabel}<input data-ingredient="${kind}" data-field="amount" type="number" min="0" step="${step}" placeholder="${amountLabel}"></label></div>`;
  }
  function hopfenRow(index){return `<div class="recipe-row hopfen-row"><span class="row-index">${index}</span><label>Sorte${autocompleteInput("hopfen","Hopfensorte")}</label><label>Menge (g)<input data-ingredient="hopfen" data-field="amount" type="number" min="0" step="1" placeholder="Gramm"></label><label>Verwendung<select data-ingredient="hopfen" data-field="use"><option value="Kochen">Kochen</option><option value="Whirlpool">Whirlpool</option><option value="Stopfen">Stopfen</option></select></label><label class="hopfen-time-field">Kochzeit (Min.)<input data-ingredient="hopfen" data-field="time" type="number" min="0" placeholder="Minuten"></label><label>Notiz<input data-ingredient="hopfen" data-field="note" placeholder="Notiz"></label></div>`}
- function autocompleteOptions(input){const kind=input.dataset.autocomplete;if(kind==="malz")return maltOptions;if(kind==="hopfen")return hopOptions;const maker=input.closest(".recipe-row")?.querySelector('[data-field="manufacturer"]')?.value;return maker?(yeastOptions[maker]||[]):[]}
- function showAutocomplete(input,forceAll=false){const wrap=input.closest(".ingredient-autocomplete"),list=wrap?.querySelector(".ingredient-autocomplete-list");if(!list)return;const all=autocompleteOptions(input);if(input.dataset.autocomplete==="hefe"&&!all.length){list.innerHTML='<div class="autocomplete-empty">Bitte zuerst Hersteller wählen</div>';list.hidden=false;return;}const q=forceAll?"":input.value.trim().toLocaleLowerCase("de-CH"),matches=all.filter(x=>x.toLocaleLowerCase("de-CH").includes(q));list.innerHTML=matches.length?matches.map(x=>`<button type="button" class="autocomplete-option" data-autocomplete-value="${esc(x)}">${esc(x)}</button>`).join(""):'<div class="autocomplete-empty">Keine passenden Einträge</div>';list.hidden=false;}
+ function autocompleteOptions(input){const kind=input.dataset.autocomplete||input.dataset.inventoryAutocomplete;if(kind==="malz")return maltOptions;if(kind==="hopfen")return hopOptions;const maker=input.closest(".recipe-row")?.querySelector('[data-field="manufacturer"], [data-inventory-field="manufacturer"]')?.value;return maker?(yeastOptions[maker]||[]):[]}
+ function showAutocomplete(input,forceAll=false){const wrap=input.closest(".ingredient-autocomplete"),list=wrap?.querySelector(".ingredient-autocomplete-list");if(!list)return;const all=autocompleteOptions(input);if((input.dataset.autocomplete==="hefe"||input.dataset.inventoryAutocomplete==="hefe")&&!all.length){list.innerHTML='<div class="autocomplete-empty">Bitte zuerst Hersteller wählen</div>';list.hidden=false;return;}const q=forceAll?"":input.value.trim().toLocaleLowerCase("de-CH"),matches=all.filter(x=>x.toLocaleLowerCase("de-CH").includes(q));list.innerHTML=matches.length?matches.map(x=>`<button type="button" class="autocomplete-option" data-autocomplete-value="${esc(x)}">${esc(x)}</button>`).join(""):'<div class="autocomplete-empty">Keine passenden Einträge</div>';list.hidden=false;}
  function closeAutocomplete(except){root.querySelectorAll(".ingredient-autocomplete-list").forEach(list=>{if(list!==except)list.hidden=true})}
  function yeastRow(index){return ingredientRow("hefe",index,"Hefesorte","Anzahl Pack","1")}
  function addIngredientRow(kind){const wrap=$("beer-form").querySelector(`[data-ingredient-rows="${kind}"]`);if(!wrap)return;const index=wrap.querySelectorAll(".recipe-row").length+1;wrap.insertAdjacentHTML("beforeend",kind==="hopfen"?hopfenRow(index):kind==="hefe"?yeastRow(index):ingredientRow(kind,index,kind==="malz"?"Malzsorte":"Zutat","Menge (g)","1"));if(kind==="hopfen")updateHopfenRow(wrap.lastElementChild);}
@@ -100,12 +112,14 @@ function buildBrewery(){
   });
  }
  brewFormTools={resetIngredientRows,addIngredientRow,updateHopfenRow};
- root.addEventListener("change",e=>{const maker=e.target.closest('[data-ingredient="hefe"][data-field="manufacturer"]');if(maker){const row=maker.closest(".recipe-row"),name=row.querySelector('[data-field="name"]');name.value="";const list=row.querySelector(".ingredient-autocomplete-list");if(list)list.hidden=true;}const use=e.target.closest('[data-ingredient="hopfen"][data-field="use"]');if(use)updateHopfenRow(use.closest(".recipe-row"));});
- root.addEventListener("input",e=>{const input=e.target.closest("input[data-autocomplete]");if(input){closeAutocomplete(input.closest(".ingredient-autocomplete-list"));showAutocomplete(input);}});
- root.addEventListener("focusin",e=>{const input=e.target.closest("input[data-autocomplete]");if(input){closeAutocomplete(input.closest(".ingredient-autocomplete-list"));showAutocomplete(input);}});
- root.addEventListener("click",e=>{const toggle=e.target.closest(".autocomplete-toggle");if(toggle){const wrap=toggle.closest(".ingredient-autocomplete"),input=wrap.querySelector("input[data-autocomplete]"),list=wrap.querySelector(".ingredient-autocomplete-list");if(list.hidden){closeAutocomplete(list);showAutocomplete(input,true)}else list.hidden=true;return;}
-  const option=e.target.closest("[data-autocomplete-value]");if(option){const wrap=option.closest(".ingredient-autocomplete"),input=wrap.querySelector("input[data-autocomplete]");input.value=option.dataset.autocompleteValue;wrap.querySelector(".ingredient-autocomplete-list").hidden=true;input.dispatchEvent(new Event("change",{bubbles:true}));return;}
+ root.addEventListener("change",e=>{const maker=e.target.closest('[data-ingredient="hefe"][data-field="manufacturer"]');if(maker){const row=maker.closest(".recipe-row"),name=row.querySelector('[data-field="name"]');name.value="";const list=row.querySelector(".ingredient-autocomplete-list");if(list)list.hidden=true;}const inventoryMaker=e.target.closest('[data-inventory-field="manufacturer"]');if(inventoryMaker){const row=inventoryMaker.closest("[data-inventory-row]");row.querySelector('[data-inventory-field="name"]').value="";row.querySelector(".ingredient-autocomplete-list")?.setAttribute("hidden","");}const use=e.target.closest('[data-ingredient="hopfen"][data-field="use"]');if(use)updateHopfenRow(use.closest(".recipe-row"));});
+ root.addEventListener("input",e=>{const input=e.target.closest("input[data-autocomplete],input[data-inventory-autocomplete]");if(input){closeAutocomplete(input.closest(".ingredient-autocomplete-list"));showAutocomplete(input);}});
+ root.addEventListener("focusin",e=>{const input=e.target.closest("input[data-autocomplete],input[data-inventory-autocomplete]");if(input){closeAutocomplete(input.closest(".ingredient-autocomplete-list"));showAutocomplete(input);}});
+ root.addEventListener("click",e=>{const toggle=e.target.closest(".autocomplete-toggle");if(toggle){const wrap=toggle.closest(".ingredient-autocomplete"),input=wrap.querySelector("input[data-autocomplete],input[data-inventory-autocomplete]"),list=wrap.querySelector(".ingredient-autocomplete-list");if(list.hidden){closeAutocomplete(list);showAutocomplete(input,true)}else list.hidden=true;return;}
+  const option=e.target.closest("[data-autocomplete-value]");if(option){const wrap=option.closest(".ingredient-autocomplete"),input=wrap.querySelector("input[data-autocomplete],input[data-inventory-autocomplete]");input.value=option.dataset.autocompleteValue;wrap.querySelector(".ingredient-autocomplete-list").hidden=true;input.dispatchEvent(new Event("change",{bubbles:true}));return;}
   const addButton=e.target.closest("[data-add-ingredient]");if(addButton){addIngredientRow(addButton.dataset.addIngredient);return;}
+  const inventoryAdd=e.target.closest("[data-inventory-add]");if(inventoryAdd){addInventoryRow(inventoryAdd.dataset.inventoryAdd);return;}
+  const inventoryRemove=e.target.closest("[data-inventory-remove]");if(inventoryRemove){const row=inventoryRemove.closest("[data-inventory-row]");row?.remove();return;}
   if(!e.target.closest(".ingredient-autocomplete"))closeAutocomplete();
  });
  document.querySelectorAll("[data-brew-view]").forEach(b=>b.onclick=()=>{
@@ -194,12 +208,12 @@ async function exportBeerPDF(beer){
   doc.addImage(img,"PNG",0,0,210,315);
   const X=v=>v*210/1024,Y=v=>v*315/1536;
   const clean=v=>String(v??"").trim();
-  const write=(txt,x,y,size=8.5,maxWidth=60,align="left")=>{
+  const write=(txt,x,y,size=9.5,maxWidth=60,align="left")=>{
    txt=clean(txt);if(!txt)return;
    doc.setFont("helvetica","normal");doc.setFontSize(size);doc.setTextColor(15,35,20);
    const lines=doc.splitTextToSize(txt,X(maxWidth));doc.text(lines,X(x),Y(y),{align});
   };
-  const center=(txt,x1,x2,y,size=8.5)=>write(txt,(x1+x2)/2,y,size,x2-x1,"center");
+  const center=(txt,x1,x2,y,size=9.5)=>write(txt,(x1+x2)/2,y+1.5,size,x2-x1,"center");
   // Leere Vorlagenzeilen werden abgedeckt, damit nur tatsächlich erfasste Einträge erscheinen.
   const hideRows=(xs,xe,ys,rowCount,maxRows,rowGap=30)=>{
    if(rowCount>=maxRows)return;
@@ -218,32 +232,32 @@ async function exportBeerPDF(beer){
   const malts=(recipe.ingredients?.malz||[]).filter(v=>clean(v.name)||clean(v.amount)).slice(0,5);
   const hops=sumByHop(recipe.ingredients?.hopfen).slice(0,5);
   const rests=(recipe.rests||[]).filter(v=>clean(v.name)||clean(v.time)||clean(v.temp)).slice(0,5);
-  const boil=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.name)||clean(v.amount)||clean(v.time)||clean(v.use)).slice(0,5);
+  const boil=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.name)||clean(v.amount)||clean(v.time)).slice(0,5);
   const fermentation=(recipe.fermentation||[]).filter(v=>clean(v.name)||clean(v.time)||clean(v.temp)).slice(0,5);
   // Rezeptname, Bierstil und Hefe.
   center(beer.name,45,500,374,12);
   center(beer.style,205,325,425,9);
   const yeasts=(recipe.ingredients?.hefe||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||""}${v.amount?` ${v.amount} Pack`:""}`.trim()).join(" · ");
-  center(yeasts,560,975,412,8.5);
+  center(yeasts,560,975,412,9.5);
   // Malze: nur vorhandene Sorten, Mengen in Gramm.
   hideRows(43,438,560,malts.length,5,30);
   malts.forEach((v,i)=>{
    const y=568+i*30;
-   center(v.name,45,325,y,8.5);
-   center(formatAmount(maltAmountInGrams(recipe,v.amount)),355,408,y,8.5);
+   center(v.name,45,325,y,9.5);
+   center(formatAmount(maltAmountInGrams(recipe,v.amount)),355,408,y,9.5);
    doc.setFillColor(252,233,172);doc.rect(X(405),Y(y-10),X(34),Y(15),"F");
-   center("g",410,438,y,8.5);
+   center("g",410,438,y,9.5);
   });
   // Hopfenübersicht: gleiche Sorten zusammengefasst.
   hideRows(510,975,560,hops.length,5,30);
   hops.forEach((v,i)=>{
    const y=568+i*30;
-   center(v.name,510,850,y,8.5);
-   center(v.raw!==undefined&&v.amount===0?v.raw:formatAmount(v.amount),875,940,y,8.5);
+   center(v.name,510,850,y,9.5);
+   center(v.raw!==undefined&&v.amount===0?v.raw:formatAmount(v.amount),875,940,y,9.5);
   });
   // Neues Layout: Unterer Rezeptbereich in zwei Spalten, danach Notizen über die ganze Breite.
   const SX=v=>v*1024/1460, SY=v=>708+v*828/1078;
-  const centerS=(txt,x1,x2,y,size=8.5)=>center(txt,SX(x1),SX(x2),SY(y),size);
+  const centerS=(txt,x1,x2,y,size=9.5)=>center(txt,SX(x1),SX(x2),SY(y),size);
   const writeS=(txt,x,y,size=8.1,maxWidth=1120)=>write(txt,SX(x),SY(y),size,SX(maxWidth));
   const hideSectionRows=(left,right,rowCount,rowCenters,bottom)=>{
    if(rowCount>=rowCenters.length)return;
@@ -256,20 +270,20 @@ async function exportBeerPDF(beer){
   hideSectionRows(120,666,rests.length,mashRows,331);
   rests.forEach((v,i)=>{
    const y=mashRows[i]+7;
-   centerS(v.name||`${i+1}. Rast`,168,354,y,8.0);
-   centerS(v.temp,386,480,y,8.3);
-   centerS(v.time,518,653,y,8.3);
+   centerS(v.name||`${i+1}. Rast`,168,354,y,9.0);
+   centerS(v.temp,386,480,y,9.2);
+   centerS(v.time,518,653,y,9.2);
   });
   // Kochplan: sämtliche erfassten Hopfengaben, jeweils mit Menge und Kochzeit.
   const boilRows=[199,227,255,283,311];
   hideSectionRows(727,1325,boil.length,boilRows,331);
   boil.forEach((v,i)=>{
    const y=boilRows[i]+7;
-   centerS(v.name,735,975,y,8.0);
-   centerS(v.amount?`${formatAmount(v.amount)} g`:'',1001,1117,y,8.0);
+   centerS(v.name,735,975,y,9.0);
+   centerS(v.amount?`${formatAmount(v.amount)} g`:'',1001,1117,y,9.0);
    const use=clean(v.use||"Kochen");
    const boilLabel=use==="Whirlpool"?"Whirlpool":use==="Stopfen"?"stopfen":clean(v.time);
-   centerS(boilLabel,1136,1307,y,8.0);
+   centerS(boilLabel,1136,1307,y,9.0);
   });
   // Gärung: nur tatsächlich befüllte Schritte anzeigen.
   const durationDays=value=>{const text=clean(value).toLocaleLowerCase('de-CH');if(!text)return '';const match=text.match(/[0-9]+(?:[.,][0-9]+)?/);if(!match)return text;let n=Number(match[0].replace(',','.'));if(/wochen|woche|weeks|week/.test(text))n*=7;else if(/monate|monat|months|month/.test(text))n*=30;else if(/jahre|jahr|years|year/.test(text))n*=365;return formatAmount(n)};
@@ -277,18 +291,18 @@ async function exportBeerPDF(beer){
   hideSectionRows(85,680,fermentation.length,fermentationRows,694);
   fermentation.forEach((v,i)=>{
    const y=fermentationRows[i]+7;
-   centerS(v.temp,175,342,y,8.4);
-   centerS(durationDays(v.time),410,572,y,8.4);
+   centerS(v.temp,175,342,y,9.2);
+   centerS(durationDays(v.time),410,572,y,9.2);
   });
   // Karbonisierung / Lagerung. Eingaben in Wochen/Monaten werden für die Vorlage in Tage umgerechnet.
   const volume=Number(String(recipe.finishedVolume??'').replace(',','.'));
   const sugar=Number(String(recipe.bottleSugar??'').replace(',','.'));
   const sugarPerLiter=volume>0&&Number.isFinite(sugar)?(sugar/volume):null;
-  centerS(sugarPerLiter!==null?formatAmount(sugarPerLiter):'',835,1245,510,8.5);
-  centerS(recipe.bottleConditioning?.temp||'',1023,1135,579,8.2);
-  centerS(durationDays(recipe.bottleConditioning?.duration),1170,1268,579,8.2);
-  centerS(recipe.aging?.temp||'',925,1135,653,8.2);
-  centerS(durationDays(recipe.aging?.duration),1170,1268,653,8.2);
+  centerS(sugarPerLiter!==null?formatAmount(sugarPerLiter):'',835,1245,510,9.5);
+  centerS(recipe.bottleConditioning?.temp||'',1023,1135,579,9.0);
+  centerS(durationDays(recipe.bottleConditioning?.duration),1170,1268,579,9.0);
+  centerS(recipe.aging?.temp||'',925,1135,653,9.0);
+  centerS(durationDays(recipe.aging?.duration),1170,1268,653,9.0);
   // Notizen / Tipps: vier Zeilen im durchgehenden Feld am Seitenende.
   const hopNotes=(recipe.ingredients?.hopfen||[]).filter(v=>clean(v.note)).map(v=>`${v.name||'Hopfen'}: ${v.note}`).join(' · ');
   const otherIngredients=(recipe.ingredients?.weitere||[]).filter(v=>clean(v.name)||clean(v.amount)).map(v=>`${v.name||'Zutat'} ${v.amount?`${v.amount} g`:''}`.trim()).join(' · ');
@@ -298,7 +312,7 @@ async function exportBeerPDF(beer){
    hopNotes,
    otherIngredients
   ].filter(Boolean);
-  [858,902,946,970].forEach((y,i)=>{if(noteLines[i])writeS(noteLines[i],150,y,7.9,1160)});
+  [858,902,946,970].forEach((y,i)=>{if(noteLines[i])writeS(noteLines[i],150,y,8.8,1160)});
   const safeName=clean(beer.name).replace(/[^a-z0-9äöüß_-]+/gi,"-").replace(/^-|-$/g,"")||"Bierrezept";
   doc.save(`${safeName}-Rezept-Brauerei-Hoti.pdf`);
  }catch(err){alert(err.message||"Das PDF konnte nicht erstellt werden.")}finally{if(button){button.disabled=false;button.textContent="PDF-Rezept"}}
